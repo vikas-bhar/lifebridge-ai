@@ -30,12 +30,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Allow a blocking (per-request) route so the proxy nonce can be applied to
-// Next's inline bootstrap scripts; static prerendering cannot carry a nonce.
+// Allow a blocking (per-request) route so the middleware nonce can be applied
+// to Next's inline bootstrap scripts; static prerendering cannot carry a nonce.
 export const instant = false;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Opt into per-request rendering so the proxy nonce can be applied to
+  // Opt into per-request rendering so the middleware nonce can be applied to
   // Next's inline bootstrap scripts (a static page cannot carry a nonce).
   await connection();
 

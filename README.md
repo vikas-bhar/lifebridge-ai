@@ -52,10 +52,10 @@ extras that exercise the same safe pipeline.
 |---|---|
 | **Problem Statement Alignment** | This README’s challenge table and demo script; `src/lib/demoPresets.ts` → `DEMO_PRESETS` (verbatim spec texts); `src/components/InputPanel.tsx` → `InputPanel`/`runDemo`; `src/app/api/analyze/route.ts` → `POST`; `src/lib/emergencyDirectory.ts` → `mergeTriageWithDirectory`. |
 | **Code Quality** | `src/lib/logic.ts` → pure, DOM-free helpers (`sanitizeText`, `sanitizeTriage`, `offlineTriage`, `buildReport`, `callGeminiRest`); `src/lib/emergencyDirectory.ts` → single source of truth for numbers/routing/maps; `src/lib/modelChain.ts` → ordered fallback logic; `tsconfig.json` → strict mode; ESLint/TypeScript in `npm run lint` / `npm run build`. |
-| **Security** | `next.config.ts` → CSP, `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy`, `Permissions-Policy`; `proxy.ts` → per-request nonce and `strict-dynamic` for Next’s inline bootstrap; `src/lib/logic.ts` → `sanitizeText` (strips script/style/HTML, control chars, length caps) and `sanitizeTriage` (enum allowlists, clamp, drops unknown resource keys); `src/app/api/analyze/route.ts` → `POST` (upload MIME/5 MB validation, key header, no key logging, 502/415/400 responses); `src/lib/apiKey.ts` → sessionStorage-only key, never localStorage/cookie/server, masked UI; React escaping for all rendered model text; no `eval`/`new Function`; no hardcoded secrets. |
+| **Security** | `next.config.ts` → CSP, `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy`, `Permissions-Policy`; `middleware.ts` → per-request nonce and `strict-dynamic` for Next’s inline bootstrap; `src/lib/logic.ts` → `sanitizeText` (strips script/style/HTML, control chars, length caps) and `sanitizeTriage` (enum allowlists, clamp, drops unknown resource keys); `src/app/api/analyze/route.ts` → `POST` (upload MIME/5 MB validation, key header, no key logging, 502/415/400 responses); `src/lib/apiKey.ts` → sessionStorage-only key, never localStorage/cookie/server, masked UI; React escaping for all rendered model text; no `eval`/`new Function`; no hardcoded secrets. |
 | **Efficiency** | `src/lib/modelChain.ts` → `buildModelAttempts` / `isModelUnavailable` (avoid retrying auth/network errors); `src/app/api/analyze/route.ts` → `POST` ordered attempts and early no-key offline response; `src/lib/logic.ts` → `LIMITS` (4,000-char text, 1,200-char summary, 300-char risks, max 10 risks / 12 steps, 5 MB files); `public/sw.js` → cache-first static with background revalidation, network-only API/Gemini, old-cache cleanup; `public/manifest.json` → small inline SVG plus generated PNG icons. |
 | **Testing** | `tests.js` → zero-dependency static/contract audit (CSP, sw precache existence, directory numbers, presets, route contract, layout/a11y markers, manifest); `src/lib/logic.test.ts`, `src/lib/emergencyDirectory.test.ts`, `src/lib/modelChain.test.ts`, `src/lib/demoPresets.test.ts` → Vitest unit/contract tests; `src/app/page.test.tsx` → UI construction smoke tests; `src/app/api/analyze/route.test.ts` → route contract tests; `vitest.config.ts` → test runner. |
-| **Accessibility** | `src/app/layout.tsx` → skip-to-content link, `<main id="main-content">`, header/nav/section landmarks, single polite status region, metadata/icons/theme color; `src/app/globals.css` → 48 px targets, 3 px `:focus-visible` outline, AA text/badge contrast, `prefers-reduced-motion`, `prefers-contrast: more`, and the manual high-contrast/reduce-motion hooks; `src/lib/a11y.ts` → persisted accessibility preferences consumed by `AppShell`/`SettingsView`. |
+| **Accessibility** | `src/app/layout.tsx` → skip-to-content link, `<main id="main-content">`, header/nav/section landmarks, page-level polite status region (plus the transient toast status), metadata/icons/theme color; `src/app/globals.css` → 48 px targets, 3 px `:focus-visible` outline, AA text/badge contrast, `prefers-reduced-motion`, `prefers-contrast: more`, and the manual high-contrast/reduce-motion hooks; `src/lib/a11y.ts` → persisted accessibility preferences consumed by `AppShell`/`SettingsView`. |
 
 ---
 
@@ -64,7 +64,7 @@ extras that exercise the same safe pipeline.
 ```
 Browser (Next.js 16 App Router, React 19, TypeScript)
 │
-├─ proxy.ts  (per request)
+├─ middleware.ts  (per request)
 │   ├─ mint random nonce (base64 UUID)
 │   ├─ set request x-nonce + CSP (base directives + nonce + strict-dynamic)
 │   └─ set response CSP / nosniff / frame-deny / referrer / permissions policy
@@ -178,8 +178,8 @@ is decision support, not a substitute for emergency services.
   allowlists urgency/category/language/resource categories, clamps lengths/counts, and
   rejects unknown resource keys. The API returns JSON; it does not render model text as
   HTML.
-- **Transport/headers.** Strict CSP (per-request nonce via `proxy.ts`; exact base policy
-  in `next.config.ts` for API/static), `X-Content-Type-Options: nosniff`,
+- **Transport/headers.** Strict CSP (per-request nonce via `middleware.ts` for HTML;
+  exact base policy in `next.config.ts` for `/api/*`), `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and
   `Permissions-Policy: geolocation=(self), microphone=(self), camera=()`. Uploads are
   MIME-allowlisted and capped at 5 MB. No eval/new Function.
@@ -284,8 +284,8 @@ The app is a manifest-backed, service-worker-backed PWA.
 | Path | Purpose |
 |---|---|
 | `next.config.ts` | Security headers/CSP (base policy), cache/Turbopack config. |
-| `proxy.ts` | Per-request CSP nonce for Next’s inline bootstrap; API/static keep the base policy. |
-| `src/app/layout.tsx` | Root metadata/viewport, skip link, header/main/section landmarks, single polite status region, PWA registration. |
+| `middleware.ts` | Per-request CSP nonce for Next’s inline bootstrap; `/api/*` keeps the exact base policy in `next.config.ts`. |
+| `src/app/layout.tsx` | Root metadata/viewport, skip link, header/main/section landmarks, page-level polite status region (plus the transient toast status), PWA registration. |
 | `src/app/globals.css` | Tailwind 4 entry plus 48 px targets, focus ring, AA contrast, reduced/high-contrast modes. |
 | `public/manifest.json` | Web app manifest (standalone, scope/start_url, icons incl. inline SVG + PNGs). |
 | `public/sw.js` | Versioned offline cache, precache, navigation fallback, network-only API/Gemini. |

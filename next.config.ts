@@ -1,13 +1,17 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers for every route.
+ * Security headers for API routes.
  *
  * The policy is intentionally strict: no third-party scripts, no eval, no
  * inline scripts. The only cross-origin origin allowed for data calls is the
  * Gemini API used by the server-side route (and any client-side model call).
  * Styles need 'unsafe-inline' because Tailwind/inline style attributes are
  * used by the existing components; scripts do not.
+ *
+ * HTML documents get the same directives plus a per-request nonce from
+ * middleware.ts, which Next needs in order to hydrate its inline bootstrap
+ * without weakening the policy.
  */
 const CSP_HEADER =
   "default-src 'self'; " +
