@@ -138,8 +138,9 @@ npm run lint       # ESLint
 
 - `src/types/crisis.ts` — interfaces for the Gemini schema, verified resources, presets, analysis.
 - `src/lib/emergencyDirectory.ts` — hardcoded India directory + category routing + maps deep links + merge.
+- `src/lib/modelChain.ts` — ordered Gemini model attempts (spec model → fallbacks) + availability detector.
 - `src/lib/demoPresets.ts` — five realistic one-click scenarios (first three verbatim from spec).
-- `src/app/api/analyze/route.ts` — FormData → base64 parts → Gemini (strict schema) → directory merge (+ labeled demo fallback).
+- `src/app/api/analyze/route.ts` — FormData → base64 parts → Gemini (strict schema, with model fallback) → directory merge (+ labeled demo fallback).
 - `src/components/InputPanel.tsx` — multimodal command center (text, drag-drop image, voice, GPS, one-click demos).
 - `src/components/TriageDashboard.tsx` — triage view, checklist, TTS, resources, share card.
 - `src/app/page.tsx` — responsive command-center layout.
@@ -148,9 +149,9 @@ npm run lint       # ESLint
 
 ## Verification
 
-- `npm test` — **12 tests**: directory completeness (7 numbers), 112 in every category, deterministic
+- `npm test` — **15 tests**: directory completeness (7 numbers), 112 in every category, deterministic
   category routing (incl. missing person / food shortage), no-fabrication (merge never leaks model
-  contacts), maps URL building, verbatim presets, and 2 UI construction smoke tests.
+  contacts), maps URL building, verbatim presets, model fallback ordering/availability, and 2 UI construction smoke tests.
 - `npm run build` — production build/typecheck (static `/` + dynamic `/api/analyze`).
 - `npm run lint` — ESLint clean.
 - End-to-end against the production server: homepage 200; demo analyze returns correct category/urgency/
@@ -159,7 +160,7 @@ npm run lint       # ESLint
 ## Submission checklist
 
 - [x] Working web application (Next.js app, builds and runs).
-- [x] Meaningful Gemini API integration (`@google/genai`, `gemini-2.5-flash`, strict JSON schema).
+- [x] Meaningful Gemini API integration (`@google/genai`, strict JSON schema; `gemini-2.5-flash` primary with automatic fallback to currently-available models, `GEMINI_MODEL` override).
 - [x] README explaining the solution and functionality (this file, with screenshots).
 - [x] Screenshots (`docs/screenshots/`).
 - [ ] Public GitHub repository — commit this repo and push to a **public** GitHub repo (see below).

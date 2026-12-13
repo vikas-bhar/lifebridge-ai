@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
-import { mergeTriageWithDirectory, MODEL_ID } from "@/lib/emergencyDirectory";
+import { mergeTriageWithDirectory } from "@/lib/emergencyDirectory";
+import { buildModelAttempts, isModelUnavailable } from "@/lib/modelChain";
 import type { DetectedLanguage, GeminiTriage, IncidentCategory, UrgencyLevel } from "@/types/crisis";
 
 const CATEGORIES: IncidentCategory[] = ["FLOOD", "ACCIDENT", "MEDICAL", "FIRE", "ELECTRIC", "STRUCTURAL", "MISSING_PERSON", "FOOD_SHORTFAGE", "OTHER"];
@@ -175,34 +176,47 @@ export async function POST(request: Request) {
   }
   if (parts.length === 0) return badRequest("Provide text, an image, or an audio recording.");
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const resp = await ai.models.generateContent({
-      model: MODEL_ID,
-      contents: parts,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: TRIAGE_SCHEMA,
-        temperature: 0.2,
-      },
-    });
-    const raw =
-      resp.text ??
-      resp.candidates?.[0]?.content?.parts?.[0]?.text ??
-      "";
-    let parsed: unknown;
+  const attempts = buildModelAttempts(process.env.GEMINI_MODEL);
+  let lastErr: unknown = null;
+  for (const model of attempts) {
     try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return badRequest("Model returned non-JSON output.", 502);
+      const ai = new GoogleGenAI({ apiKey });
+      const resp = await ai.models.generateContent({
+        model,
+        contents: parts,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: TRIAGE_SCHEMA,
+          temperature: 0.2,
+        },
+      });
+      const raw =
+        resp.text ??
+        resp.candidates?.[0]?.content?.parts?.[0]?.text ??
+        "";
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return badRequest("Model returned non-JSON output.", 502);
+      }
+      if (!isTriage(parsed)) return badRequest("Model output did not match the triage schema.", 502);
+      // SAFETY: resources come only from the hardcoded directory keyed by category.
+      return NextResponse.json(mergeTriageWithDirectory(parsed, location, { model }));
+    } catch (err) {
+      lastErr = err;
+      if (!isModelUnavailable(err)) {
+        console.error("LIFEBridge analyze error:", err);
+        return NextResponse.json({ error: "Analysis failed. Check GEMINI_API_KEY and network, then retry." }, { status: 502 });
+      }
+      // model unavailable -> try the next candidate
     }
-    if (!isTriage(parsed)) return badRequest("Model output did not match the triage schema.", 502);
-    // SAFETY: resources come only from the hardcoded directory keyed by category.
-    return NextResponse.json(mergeTriageWithDirectory(parsed, location));
-  } catch (err) {
-    console.error("LIFEBridge analyze error:", err);
-    return NextResponse.json({ error: "Analysis failed. Check GEMINI_API_KEY and network, then retry." }, { status: 502 });
   }
+  console.error("LIFEBridge: all Gemini models unavailable:", lastErr);
+  return NextResponse.json(
+    { error: "Live Gemini model is unavailable for every configured model. Set GEMINI_MODEL (e.g. gemini-3.5-flash-lite) or run without a key for Demo Mode." },
+    { status: 502 },
+  );
 }
 
 
