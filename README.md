@@ -145,6 +145,12 @@ npm run lint       # ESLint
 - `src/components/TriageDashboard.tsx` — triage view, checklist, TTS, resources, share card.
 - `src/app/page.tsx` — responsive command-center layout.
 - `src/app/page.test.tsx` — UI construction smoke tests (real page + dashboard trees).
+- `public/manifest.webmanifest` — web app manifest (standalone display, icons, theme color).
+- `public/sw.js` — service worker: precached shell, offline navigation fallback, static-asset caching; never caches `/api/*`.
+- `public/icons/*.png` — generated 192/512/maskable/apple-touch icons.
+- `src/components/PwaRegister.tsx` — registers `/sw.js` in production builds.
+- `src/components/PwaInstall.tsx` — "Install LIFEBridge" prompt via `beforeinstallprompt`.
+- `scripts/gen-icons.mjs` — dependency-free PNG icon generator (`node scripts/gen-icons.mjs`).
 - `README.md` — this file.
 
 ## Verification
@@ -156,6 +162,16 @@ npm run lint       # ESLint
 - `npm run lint` — ESLint clean.
 - End-to-end against the production server: homepage 200; demo analyze returns correct category/urgency/
   resources; a fake phone number in the input never leaks into resources.
+- PWA assets: `/manifest.webmanifest` → `application/manifest+json`; `/sw.js` → `application/javascript`;
+  all icons → `image/png`. In a browser the service worker registers and is **active** at `/`, the manifest
+  parses (standalone, 192/512/maskable icons), and `beforeinstallprompt` fires.
+
+## PWA
+
+- **Installable:** web manifest + 192/512/maskable icons + an in-app install prompt (Chromium/Edge);
+  iOS uses Share → Add to Home Screen, Firefox uses the browser's install UI.
+- **Offline shell:** `/sw.js` precaches the app shell (HTML/JS/CSS/icons); the dashboard and UI load offline.
+- **Live data only:** `/api/analyze` is a POST and is never cached, so triage always uses the current model/directory.
 
 ## Submission checklist
 
