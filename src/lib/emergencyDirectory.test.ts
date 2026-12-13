@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DIRECTORY,
+  MODEL_ID,
   SAFETY_DISCLAIMER,
   buildMapsUrl,
   directoryNumbers,
+  getResourcesForResourceCategories,
   getResourcesForCategory,
   mergeTriageWithDirectory,
-  MODEL_ID,
 } from "@/lib/emergencyDirectory";
 import type { GeminiTriage, Location } from "@/types/crisis";
 
@@ -23,63 +24,61 @@ const ALL_CATEGORIES = [
   "OTHER",
 ] as const;
 
+const SPEC_NUMBERS = ["112", "108", "1078", "1098", "1033", "181"];
+
 function fakeTriage(overrides: Partial<GeminiTriage> = {}): GeminiTriage {
   return {
-    incidentCategory: "FLOOD",
-    urgencyLevel: "CRITICAL_P1",
-    detectedLanguage: "en",
-    observedFacts: [
-      { text: `Water is rising near the school. Call ${FAKE_NUMBER} for help.`, source: "user_text" },
-    ],
-    potentialRisks: [{ hazard: "Electrocution", detail: "Standing water near live wires." }],
-    actionPlan: [{ step: 1, text: `Move children to high ground. Do not call ${FAKE_NUMBER}.` }],
-    missingIntel: [{ field: "exact landmark", why: "Responders need a meeting point." }],
-    executiveSummary: `Flood spreading. A fake number ${FAKE_NUMBER} is mentioned here.`,
+    urgency: "CRITICAL",
+    category: "FLOOD",
+    detected_language: "en",
+    summary: `Water is rising near the school. A fake number ${FAKE_NUMBER} appears only in the user text here.`,
+    risks: ["Electrocution from standing water near live wires."],
+    action_steps: [{ step: 1, text: "Move children to high ground. Do not call the fake number." }],
+    resource_categories: ["general", "disaster", "childline"],
     ...overrides,
   };
 }
 
-describe("emergencyDirectory", () => {
-  it("contains exactly the seven spec numbers with the right labels", () => {
-    const numbers = DIRECTORY.map((r) => r.number).sort();
-    expect(numbers).toEqual(["100", "1070", "1078", "108", "1091", "1098", "112"]);
-    const labels = Object.fromEntries(DIRECTORY.map((r) => [r.number, r.label]));
-    expect(labels["112"]).toBe("National Emergency");
-    expect(labels["1078"]).toBe("NDRF");
-    expect(labels["1091"]).toBe("Women Helpline");
+describe("emergencyDirectory (six verified helplines)", () => {
+  it("contains exactly the six spec numbers", () => {
+    expect(DIRECTORY.map((r) => r.number).sort()).toEqual([...SPEC_NUMBERS].sort());
+    expect(DIRECTORY).toHaveLength(6);
   });
 
-  it("routes 112 to every category", () => {
-    for (const c of ALL_CATEGORIES) {
-      expect(getResourcesForCategory(c).some((r) => r.number === "112")).toBe(true);
-    }
+  it("labels the key national numbers correctly", () => {
+    const byNumber = Object.fromEntries(DIRECTORY.map((r) => [r.number, r]));
+    expect(byNumber["112"].label).toContain("National Emergency");
+    expect(byNumber["1078"].label).toContain("Disaster");
+    expect(byNumber["1098"].label).toContain("Childline");
+    expect(byNumber["1033"].label).toContain("Highway");
+    expect(byNumber["181"].label).toContain("Women");
+    expect(byNumber["108"].label).toContain("Ambulance");
   });
 
-  it("routes category-specific numbers deterministically", () => {
-    expect(getResourcesForCategory("FLOOD").map((r) => r.number)).toEqual(["112", "108", "1078", "1070", "1098"]);
-    expect(getResourcesForCategory("ACCIDENT").map((r) => r.number)).toEqual(["112", "108", "100"]);
+  it("maps resource categories to their single verified number", () => {
+    expect(getResourcesForResourceCategories(["general"]).map((r) => r.number)).toEqual(["112"]);
+    expect(getResourcesForResourceCategories(["disaster"]).map((r) => r.number)).toEqual(["1078"]);
+    expect(getResourcesForResourceCategories(["medical"]).map((r) => r.number)).toEqual(["108"]);
+    expect(getResourcesForResourceCategories(["childline"]).map((r) => r.number)).toEqual(["1098"]);
+    expect(getResourcesForResourceCategories(["highway"]).map((r) => r.number)).toEqual(["1033"]);
+    expect(getResourcesForResourceCategories(["women"]).map((r) => r.number)).toEqual(["181"]);
+  });
+
+  it("routes categories deterministically to the spec numbers", () => {
+    expect(getResourcesForCategory("FLOOD").map((r) => r.number)).toEqual(["112", "1078", "1098"]);
+    expect(getResourcesForCategory("ACCIDENT").map((r) => r.number)).toEqual(["112", "108", "1033"]);
     expect(getResourcesForCategory("MEDICAL").map((r) => r.number)).toEqual(["112", "108"]);
-    expect(getResourcesForCategory("FIRE")).toContainEqual(
-      expect.objectContaining({ number: "100", label: "Police" }),
-    );
-    expect(getResourcesForCategory("ELECTRIC")).toContainEqual(
-      expect.objectContaining({ number: "100" }),
-    );
-    expect(getResourcesForCategory("STRUCTURAL")).toContainEqual(
-      expect.objectContaining({ number: "1078" }),
-    );
-    expect(getResourcesForCategory("MISSING_PERSON").map((r) => r.number)).toEqual(["112", "100", "1098"]);
-    expect(getResourcesForCategory("FOOD_SHORTFAGE").map((r) => r.number)).toEqual(["112", "1070", "1078"]);
-    expect(getResourcesForCategory("OTHER")).toContainEqual(
-      expect.objectContaining({ number: "1091" }),
-    );
+    expect(getResourcesForCategory("MISSING_PERSON").map((r) => r.number)).toEqual(["112", "1098"]);
+    expect(getResourcesForCategory("OTHER")).toEqual([getResourcesForResourceCategories(["general"])][0]);
   });
 
-  it("never returns a number outside the hardcoded directory", () => {
+  it("never returns a number outside the hardcoded directory and all are 3-4 digits", () => {
     const allowed = directoryNumbers();
     for (const c of ALL_CATEGORIES) {
       for (const r of getResourcesForCategory(c)) {
         expect(allowed.has(r.number)).toBe(true);
+        expect(r.number).toMatch(/^\d{3,4}$/);
+        expect(r.number).not.toBe(FAKE_NUMBER);
       }
     }
   });
@@ -103,23 +102,24 @@ describe("emergencyDirectory", () => {
       expect(allowed.has(r.number)).toBe(true);
       expect(r.number).not.toBe(FAKE_NUMBER);
     }
-    // The exact directory set for the category, nothing more.
-    expect(analysis.resources.map((r) => r.number)).toEqual(getResourcesForCategory("FLOOD").map((r) => r.number));
+    expect(analysis.resources.map((r) => r.number)).toEqual(["112", "1078", "1098"]);
+    expect(analysis.resource_categories).toEqual(["general", "disaster", "childline"]);
     expect(analysis.safetyDisclaimer).toBe(SAFETY_DISCLAIMER);
     expect(analysis.model).toBe(MODEL_ID);
     expect(analysis.isDemo).toBe(false);
     expect(analysis.mapsUrl).toContain("query=relief+shelter");
   });
 
-  it("merge honours a supplied location and demo flags", () => {
+  it("merge honours a supplied location, demo flags, and falls back to category", () => {
     const loc: Location = { lat: 19.076, lng: 72.8777 };
-    const analysis = mergeTriageWithDirectory(fakeTriage({ incidentCategory: "MEDICAL" }), loc, {
+    const analysis = mergeTriageWithDirectory(fakeTriage({ resource_categories: [] }), loc, {
       isDemo: true,
       model: "demo-fallback",
     });
     expect(analysis.mapsUrl).toContain("center=19.076%2C72.8777");
     expect(analysis.isDemo).toBe(true);
     expect(analysis.model).toBe("demo-fallback");
-    expect(analysis.resources.map((r) => r.number)).toEqual(getResourcesForCategory("MEDICAL").map((r) => r.number));
+    // empty resource_categories -> falls back to the incident category mapping
+    expect(analysis.resources.map((r) => r.number)).toEqual(["112", "1078", "1098"]);
   });
 });

@@ -16,10 +16,224 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* Visible keyboard focus for all interactive elements. */
-:where(a, button, input, textarea, select, summary):focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
+/* ---------------------------------------------------------------------------
+   Global skip link
+   ------------------------------------------------------------------------- */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  color: #0f172a;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 10px 25px rgb(15 23 42 / 0.2);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------
+   Global utility bar + footer (layout shell)
+   ------------------------------------------------------------------------- */
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: rgb(255 255 255 / 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.app-topbar__inner {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.app-topbar__brand {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.5rem;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.app-topbar__mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.5rem;
+  background-color: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.app-topbar__title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.app-topbar__tagline {
+  display: block;
+  color: #475569;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.app-topbar__nav a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  border-radius: 0.5rem;
+  background-color: #be123c;
+  color: #ffffff;
+  padding: 0 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-topbar__nav a:hover {
+  background-color: #9f1239;
+}
+
+.app-footer {
+  border-top: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  padding: 1rem;
+}
+
+.app-footer p {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.app-footer a {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------
+   48×48 minimum touch targets (WCAG 2.5.5 / mobile AA practice)
+   ------------------------------------------------------------------------- */
+button,
+[role="button"],
+input:not([type="hidden"]),
+select,
+textarea,
+summary,
+a[href] {
+  min-height: 48px;
+}
+
+button,
+[role="button"],
+input:not([type="hidden"]),
+select,
+textarea,
+a[href] {
+  min-width: 48px;
+}
+
+/* ---------------------------------------------------------------------------
+   Visible keyboard focus: 3px outline with strong contrast against both the
+   light page and the dark primary buttons.
+   ------------------------------------------------------------------------- */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+[data-contrast="high"] :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline-color: #0f172a;
+}
+
+/* ---------------------------------------------------------------------------
+   Light-theme AA text/badge contrast (>= 4.5:1 for normal text).
+   These unlayered overrides beat Tailwind utility-layer shades that fall
+   below 4.5:1 on white or on tinted badge backgrounds.
+   ------------------------------------------------------------------------- */
+.text-slate-400 {
+  color: #475569;
+}
+
+.text-slate-500 {
+  color: #475569;
+}
+
+.text-slate-600 {
+  color: #334155;
+}
+
+.text-slate-700 {
+  color: #1e293b;
+}
+
+.text-slate-800 {
+  color: #0f172a;
+}
+
+.text-slate-900 {
+  color: #020617;
+}
+
+.text-blue-600 {
+  color: #1d4ed8;
+}
+
+.text-emerald-600 {
+  color: #047857;
+}
+
+.text-amber-600 {
+  color: #b45309;
+}
+
+.text-rose-600 {
+  color: #be123c;
+}
+
+/* Filled primary badges: darken where white text would otherwise fall short. */
+.bg-blue-600 {
+  background-color: #1d4ed8;
+}
+
+.bg-emerald-600 {
+  background-color: #047857;
+}
+
+.bg-rose-600 {
+  background-color: #be123c;
+}
+
+.bg-slate-800 {
+  background-color: #1e293b;
+}
+
+.placeholder\:text-slate-400::placeholder,
+.placeholder\:text-slate-500::placeholder {
+  color: #475569;
+  opacity: 1;
 }
 
 /* Manual high-contrast toggle (Settings > Accessibility). */
@@ -27,15 +241,17 @@ body {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
-[data-contrast="high"] .text-slate-500 {
-  color: #475569 !important;
+
+[data-contrast="high"] .text-slate-500,
+[data-contrast="high"] .text-slate-600,
+[data-contrast="high"] .text-slate-700 {
+  color: #0f172a !important;
 }
-[data-contrast="high"] .text-slate-600 {
-  color: #334155 !important;
-}
+
 [data-contrast="high"] .border-slate-200 {
   border-color: #94a3b8 !important;
 }
+
 [data-contrast="high"] .border-slate-300 {
   border-color: #64748b !important;
 }
@@ -49,13 +265,44 @@ body {
   scroll-behavior: auto !important;
 }
 
+/* ---------------------------------------------------------------------------
+   OS-level preferences
+   ------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  body,
+  [data-contrast="high"] {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .text-slate-400,
+  .text-slate-500,
+  .text-slate-600,
+  .text-slate-700,
+  .text-emerald-600,
+  .text-amber-600,
+  .text-rose-600,
+  .text-blue-600 {
+    color: #0f172a !important;
+  }
+
+  .border-slate-200,
+  .border-slate-300 {
+    border-color: #334155 !important;
+  }
+
+  .bg-slate-50,
+  .bg-slate-100 {
+    background-color: #ffffff !important;
   }
 }

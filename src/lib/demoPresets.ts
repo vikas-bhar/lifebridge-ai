@@ -1,7 +1,7 @@
 /**
  * LIFEBridge AI — one-click demo scenarios.
- * The first three are verbatim from the original spec; the last two cover the
- * challenge's missing-person and food-shortage scenarios.
+ * The first two are the exact spec one-click buttons (EN flood + Hindi accident);
+ * the rest cover missing-person, food-shortage, and a Hinglish highway scenario.
  */
 
 export interface DemoPreset {
@@ -15,10 +15,17 @@ export interface DemoPreset {
 export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: "flood-school",
-    label: "Flooded School (English)",
+    label: "Load Flood Example (EN)",
     language: "en",
     text: "Children are stuck near the school, roads are blocked and water levels are rising.",
     context: "Heavy rain; standing water on access roads; possible school lockdown.",
+  },
+  {
+    id: "accident-hindi",
+    label: "Load Accident Example (हिन्दी)",
+    language: "hi",
+    text: "हाईवे पर सड़क दुर्घटना हुई है, दो लोग घायल हैं और मदद की तुरंत जरूरत है।",
+    context: "Highway collision; two injured; immediate help needed.",
   },
   {
     id: "highway-accident",

@@ -28,13 +28,6 @@ export function AppShell({ view, onChange, historyCount, a11y, children }: AppSh
       data-contrast={a11y.highContrast ? "high" : "normal"}
       data-motion={a11y.reduceMotion ? "reduce" : "normal"}
     >
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
-      >
-        Skip to content
-      </a>
-
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex items-center gap-2 px-5 py-5">
@@ -60,6 +53,7 @@ export function AppShell({ view, onChange, historyCount, a11y, children }: AppSh
                 type="button"
                 onClick={() => onChange(item.id)}
                 aria-current={active ? "page" : undefined}
+                aria-pressed={active}
                 className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
@@ -112,9 +106,9 @@ export function AppShell({ view, onChange, historyCount, a11y, children }: AppSh
         </a>
       </header>
 
-      <main id="main" className="lg:pl-64">
+      <div className="lg:pl-64">
         <div className="mx-auto max-w-3xl px-4 pb-28 pt-5 lg:pt-10 lg:pb-12">{children}</div>
-      </main>
+      </div>
 
       {/* Mobile bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white lg:hidden" aria-label="Main">
@@ -129,6 +123,7 @@ export function AppShell({ view, onChange, historyCount, a11y, children }: AppSh
                 type="button"
                 onClick={() => onChange(item.id)}
                 aria-current={active ? "page" : undefined}
+                aria-pressed={active}
                 className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                   active ? "text-blue-700" : "text-slate-500 hover:text-slate-800"
                 }`}

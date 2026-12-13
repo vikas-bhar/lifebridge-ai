@@ -51,11 +51,11 @@ export function HistoryView({ history, onRestore, onDelete, onClear, onNewReport
               return (
                 <li key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ring-1 ${urgencyPillClasses(t.urgencyLevel)}`}>
-                      {URGENCY_LABEL[t.urgencyLevel] ?? t.urgencyLevel}
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ring-1 ${urgencyPillClasses(t.urgency)}`}>
+                      {URGENCY_LABEL[t.urgency] ?? t.urgency}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-                      {CATEGORY_LABEL[t.incidentCategory] ?? t.incidentCategory}
+                      {CATEGORY_LABEL[t.category] ?? t.category}
                     </span>
                     {r.analysis.isDemo && (
                       <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-500">Demo</span>
@@ -64,7 +64,7 @@ export function HistoryView({ history, onRestore, onDelete, onClear, onNewReport
                       {new Date(r.savedAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-700">{t.executiveSummary}</p>
+                  <p className="mt-2 text-sm text-slate-700">{t.summary}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"

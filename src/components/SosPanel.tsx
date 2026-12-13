@@ -21,8 +21,8 @@ export function SosPanel({ analysis, contacts, profile, onClose }: SosPanelProps
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const triage = analysis?.triage;
-  const summary = triage?.executiveSummary ?? "No situation details yet.";
-  const category = triage ? CATEGORY_LABEL[triage.incidentCategory] ?? triage.incidentCategory : undefined;
+  const summary = triage?.summary ?? "No situation details yet.";
+  const category = triage ? CATEGORY_LABEL[triage.category] ?? triage.category : undefined;
   const location = analysis?.location ?? livePos;
   const locationText = location ? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}` : "Location not captured";
   const mapsUrl =

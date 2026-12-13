@@ -6,17 +6,16 @@ import { mergeTriageWithDirectory } from "@/lib/emergencyDirectory";
 import type { CrisisAnalysis, GeminiTriage } from "@/types/crisis";
 
 const fixtureTriage: GeminiTriage = {
-  incidentCategory: "FLOOD",
-  urgencyLevel: "CRITICAL_P1",
-  detectedLanguage: "en",
-  observedFacts: [{ text: "Water rising near the school", source: "user_text" }],
-  potentialRisks: [{ hazard: "Electrocution", detail: "Water near live wires" }],
-  actionPlan: [
+  urgency: "CRITICAL",
+  category: "FLOOD",
+  detected_language: "en",
+  summary: "Flood spreading near the school; children may be stranded.",
+  risks: ["Water near live wires", "Escape routes may be cut off"],
+  action_steps: [
     { step: 1, text: "Move to high ground away from the water" },
     { step: 2, text: "Call 112 and share the location" },
   ],
-  missingIntel: [{ field: "exact landmark", why: "Responders need a meeting point" }],
-  executiveSummary: "Flood spreading near the school; children may be stranded.",
+  resource_categories: ["general", "disaster"],
 };
 
 const fixtureProfile = {
@@ -40,7 +39,7 @@ describe("LIFEBridge UI — construction smoke", () => {
     expect(html).toContain("Settings");
     expect(html).toContain("Describe the situation");
     expect(html).toContain("Get my action plan");
-    expect(html).toContain("Flooded School"); // example chip
+    expect(html).toContain("Load Flood Example (EN)"); // example chip
     expect(html).toContain("Call 112");
     expect(html).toContain("No account or API key needed");
     expect(html).toContain("SOS"); // floating emergency button
@@ -56,18 +55,18 @@ describe("LIFEBridge UI — construction smoke", () => {
       />,
     );
     expect(html).toContain("AI Triage Estimate"); // amber safety disclaimer
-    expect(html).toContain("Confirmed / Observed Facts");
-    expect(html).toContain("Potential Secondary Risks");
+    expect(html).toContain("Summary");
+    expect(html).toContain("Potential risks");
     expect(html).toContain("Action Planner");
-    expect(html).toContain("Still needed for responders");
+    expect(html).toContain("Resource categories");
     expect(html).toContain("Verified helplines");
     expect(html).toContain("112"); // hardcoded directory number surfaced
     expect(html).toContain("NDRF");
     expect(html).toContain("Read steps aloud");
     expect(html).toContain("Save report");
     expect(html).toContain("Report and share");
-    expect(html).toContain("Copy for WhatsApp / Authorities");
-    expect(html).toContain("Share via WhatsApp");
+    expect(html).toContain("Copy Report");
+    expect(html).toContain("Share via SMS");
     // Emergency-app additions
     expect(html).toContain("Offline quick guide");
     expect(html).toContain("For responders");

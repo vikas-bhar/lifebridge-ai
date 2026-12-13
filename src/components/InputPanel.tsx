@@ -14,7 +14,16 @@ import {
   Sparkles,
 } from "lucide-react";
 import { DEMO_PRESETS } from "@/lib/demoPresets";
+import { getStoredApiKey } from "@/lib/apiKey";
 import type { CrisisAnalysis } from "@/types/crisis";
+
+/** Exact spec one-click scenarios (kept in sync with the first two DEMO_PRESETS). */
+const FLOOD_EXAMPLE_TEXT = "Children are stuck near the school, roads are blocked and water levels are rising.";
+const ACCIDENT_EXAMPLE_TEXT =
+  "हाईवे पर सड़क दुर्घटना हुई है, दो लोग घायल हैं और मदद की तुरंत जरूरत है।";
+
+const EXAMPLE_BUTTON =
+  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-semibold text-blue-900 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 interface InputPanelProps {
   onResult: (analysis: CrisisAnalysis) => void;
@@ -37,6 +46,8 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Completion-only live region: never announces typing, selections, or progress.
+  const [announcement, setAnnouncement] = useState("");
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -131,6 +142,7 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
     }
     setBusy(true);
     setError(null);
+    setAnnouncement("");
     onBusyChange(true);
     try {
       const form = new FormData();
@@ -141,12 +153,17 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
         form.append("lat", String(location.lat));
         form.append("lng", String(location.lng));
       }
-      const res = await fetch("/api/analyze", { method: "POST", body: form });
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "x-lifebridge-api-key": getStoredApiKey() },
+        body: form,
+      });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || typeof data !== "object") {
         throw new Error(data?.error ?? `Analysis failed (${res.status}).`);
       }
       onResult(data as CrisisAnalysis);
+      setAnnouncement("Action plan ready.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -203,6 +220,25 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
         Type in your own words — English, Hindi, or Hinglish. Photo, voice, or location are optional.
       </p>
 
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => runDemo(FLOOD_EXAMPLE_TEXT)}
+          disabled={busy}
+          className={EXAMPLE_BUTTON}
+        >
+          Load Flood Example (EN)
+        </button>
+        <button
+          type="button"
+          onClick={() => runDemo(ACCIDENT_EXAMPLE_TEXT)}
+          disabled={busy}
+          className={EXAMPLE_BUTTON}
+        >
+          Load Accident Example (हिन्दी)
+        </button>
+      </div>
+
       {error && (
         <div role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
@@ -255,7 +291,7 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp"
             className="hidden"
             onChange={(e) => attachImage(e.target.files?.[0] ?? null)}
           />
@@ -348,6 +384,11 @@ export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
             Add a description or attach a photo/voice note to continue.
           </p>
         )}
+      </div>
+
+      {/* Completion-only live region: announced when an action plan arrives, not during input/progress. */}
+      <div aria-live="polite" role="status" className="sr-only">
+        {announcement}
       </div>
 
       <p className="mt-3 text-xs text-slate-500">
