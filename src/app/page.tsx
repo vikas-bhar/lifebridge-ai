@@ -1,65 +1,145 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useSyncExternalStore, useState } from "react";
+import { AppShell, type View } from "@/components/AppShell";
 import { InputPanel } from "@/components/InputPanel";
 import { TriageDashboard } from "@/components/TriageDashboard";
+import { HistoryView } from "@/components/HistoryView";
+import { SettingsView } from "@/components/SettingsView";
+import { Toast } from "@/components/Toast";
+import {
+  clearHistory,
+  deleteReport,
+  getHistoryServerSnapshot,
+  getHistorySnapshot,
+  saveReport,
+  subscribeHistory,
+  type SavedReport,
+} from "@/lib/history";
 import type { CrisisAnalysis } from "@/types/crisis";
 
+function Skeleton({ className }: { className?: string }) {
+  return <div className={`animate-pulse rounded-xl bg-slate-200 ${className ?? ""}`} />;
+}
+
+function AnalysisSkeleton() {
+  return (
+    <div
+      className="mt-4 rounded-2xl border border-slate-200 bg-white p-5"
+      aria-busy="true"
+      aria-label="Building your action plan"
+    >
+      <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+        Building your plan — this usually takes a few seconds.
+      </div>
+      <div className="mt-4 space-y-3">
+        <Skeleton className="h-6 w-3/4" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+        <div className="grid gap-3 pt-1 sm:grid-cols-2">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+        <Skeleton className="h-20 w-full" />
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
+  const [view, setView] = useState<View>("new");
   const [analysis, setAnalysis] = useState<CrisisAnalysis | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const history = useSyncExternalStore(
+    subscribeHistory,
+    getHistorySnapshot,
+    getHistoryServerSnapshot,
+  );
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const handleResult = (a: CrisisAnalysis) => {
     setAnalysis(a);
-    setError(null);
+    setLoading(false);
   };
-  const handleError = (msg: string) => setError(msg);
+  const handleBusy = (b: boolean) => setLoading(b);
+  const handleNewReport = () => setAnalysis(null);
+  const handleNav = (v: View) => {
+    if (v === "new") setAnalysis(null);
+    setView(v);
+  };
+
+  const handleSave = () => {
+    if (!analysis) return;
+    saveReport(analysis);
+    setToast("Report saved to History.");
+  };
+  const handleDelete = (id: string) => {
+    deleteReport(id);
+    setToast("Report deleted.");
+  };
+  const handleClear = () => {
+    clearHistory();
+    setToast("History cleared.");
+  };
+  const handleRestore = (r: SavedReport) => {
+    setAnalysis(r.analysis);
+    setView("new");
+    setToast("Report loaded.");
+  };
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-              LIFEBridge <span className="text-emerald-400">AI</span>
-            </h1>
-            <p className="text-xs text-slate-400">
-              From crisis to action — triage, step-by-step plans, and verified resources.
+    <AppShell view={view} onChange={handleNav} historyCount={history.length}>
+      {view === "history" ? (
+        <HistoryView
+          history={history}
+          onRestore={handleRestore}
+          onDelete={handleDelete}
+          onClear={handleClear}
+          onNewReport={() => setView("new")}
+        />
+      ) : view === "settings" ? (
+        <SettingsView historyCount={history.length} onClearHistory={handleClear} />
+      ) : analysis ? (
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Your action plan</h1>
+              <p className="mt-1 text-sm text-slate-600">
+                Review the steps, then call a helpline if you need help now.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleNewReport}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+            >
+              New report
+            </button>
+          </div>
+          <TriageDashboard analysis={analysis} onSave={handleSave} />
+        </>
+      ) : (
+        <>
+          <header className="mb-4">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">What&apos;s happening?</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Describe the situation in your own words (English, Hindi, or Hinglish). We&apos;ll suggest a safety
+              plan and verified helplines. No account or API key needed. In immediate danger, call 112.
             </p>
-          </div>
-          <div className="text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-rose-300">
-              Call 112 first in immediate danger
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-        {error && (
-          <div role="alert" className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-3 text-sm text-rose-200">
-            {error}
-          </div>
-        )}
-
-        <InputPanel onResult={handleResult} onError={handleError} />
-
-        {analysis ? (
-          <TriageDashboard analysis={analysis} />
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-sm text-slate-400">
-            <p className="font-semibold text-slate-300">No analysis yet</p>
-            <p className="mt-1">
-              Describe a crisis above (or load a demo) to get a triage dashboard, action plan, and verified helplines.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-center text-[11px] text-slate-500">
-        LIFEBridge AI is a decision-support prototype. It is not an emergency service and does not replace 112. Verify all
-        guidance locally.
-      </footer>
-    </main>
+          </header>
+          <InputPanel onResult={handleResult} onBusyChange={handleBusy} />
+          {loading && <AnalysisSkeleton />}
+        </>
+      )}
+      <Toast message={toast} />
+    </AppShell>
   );
 }

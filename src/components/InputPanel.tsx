@@ -5,25 +5,28 @@ import type { DragEvent } from "react";
 import {
   Image as ImageIcon,
   Loader2,
-  Mic,
   MapPin,
+  Mic,
   Navigation,
   Radio,
   Square,
-  Upload,
   X,
+  Sparkles,
 } from "lucide-react";
 import { DEMO_PRESETS } from "@/lib/demoPresets";
 import type { CrisisAnalysis } from "@/types/crisis";
 
 interface InputPanelProps {
   onResult: (analysis: CrisisAnalysis) => void;
-  onError: (message: string) => void;
+  onBusyChange: (busy: boolean) => void;
 }
 
-interface Gps { lat: number; lng: number }
+interface Gps {
+  lat: number;
+  lng: number;
+}
 
-export function InputPanel({ onResult, onError }: InputPanelProps) {
+export function InputPanel({ onResult, onBusyChange }: InputPanelProps) {
   const [text, setText] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -33,6 +36,7 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
   const [gps, setGps] = useState<Gps | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -71,7 +75,7 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
 
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      onError("Audio recording is not supported in this browser.");
+      setError("Audio recording is not supported in this browser. You can type instead.");
       return;
     }
     try {
@@ -93,7 +97,7 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
       setRecording(true);
       setRecordSeconds(0);
     } catch {
-      onError("Microphone permission was denied or is unavailable.");
+      setError("Microphone permission was denied or is unavailable. You can type instead.");
     }
   };
 
@@ -101,7 +105,7 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
 
   const shareGps = async () => {
     if (!navigator.geolocation) {
-      onError("Geolocation is not supported in this browser.");
+      setError("Geolocation is not supported in this browser.");
       return;
     }
     try {
@@ -110,7 +114,7 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
       );
       setGps({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     } catch {
-      onError("Could not read your location. You can still analyze without GPS.");
+      setError("Could not read your location. You can still continue without it.");
     }
   };
 
@@ -122,10 +126,12 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
   ) => {
     if (busy) return;
     if (!inputText.trim() && !image && !audio) {
-      onError("Add text, a photo/screenshot, or a voice note first.");
+      setError("Add a description or attach a photo/voice note first.");
       return;
     }
     setBusy(true);
+    setError(null);
+    onBusyChange(true);
     try {
       const form = new FormData();
       if (inputText.trim()) form.append("text", inputText.trim());
@@ -142,27 +148,30 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
       }
       onResult(data as CrisisAnalysis);
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Unexpected error during analysis.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Check your connection and try again.",
+      );
     } finally {
       setBusy(false);
+      onBusyChange(false);
+      if (timerRef.current) clearInterval(timerRef.current);
     }
   };
 
   const submit = () => {
-    if (!text.trim() && !imageFile && !audioBlob) {
-      onError("Add text, a photo/screenshot, or a voice note first.");
-      return;
-    }
     void postAnalysis(text, imageFile, audioBlob, gps);
   };
 
-  // One-click demo: clears attachments, loads the preset text, and runs analysis immediately.
+  // One-click example: clears attachments, loads the preset text, and runs immediately.
   const runDemo = (presetText: string) => {
     revokePreview();
     setImageFile(null);
     setImagePreview(null);
     setAudioBlob(null);
     setGps(null);
+    setError(null);
     setText(presetText);
     void postAnalysis(presetText, null, null, null);
   };
@@ -180,135 +189,169 @@ export function InputPanel({ onResult, onError }: InputPanelProps) {
     if (file) attachImage(file);
   };
 
+  const hasInput = text.trim() || imageFile || audioBlob;
+
   return (
-    <section className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4 shadow-xl sm:p-6">
-      <div className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2 text-xs text-emerald-200">
-        <strong className="font-semibold">Try a one-click demo</strong> — no API key needed; it runs instantly in
-        clearly-labeled Demo Mode (resources still come from the hardcoded verified directory).
+    <section
+      aria-labelledby="report-heading"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+    >
+      <h2 id="report-heading" className="text-lg font-semibold text-slate-900">
+        Describe the situation
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Type in your own words — English, Hindi, or Hinglish. Photo, voice, or location are optional.
+      </p>
+
+      {error && (
+        <div role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          {error}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <p className="text-xs font-medium text-slate-500">Try an example</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {DEMO_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => runDemo(p.text)}
+              disabled={busy}
+              className="min-h-[44px] rounded-full border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Demos</span>
-        {DEMO_PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => runDemo(p.text)}
-            disabled={busy}
-            className="rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:border-slate-400 hover:bg-slate-700 disabled:opacity-60"
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <label htmlFor="crisis-text" className="mt-4 block text-sm font-medium text-slate-800">
         What is happening?
       </label>
       <textarea
+        id="crisis-text"
         value={text}
         onChange={(e) => setText(e.target.value)}
+        disabled={busy}
         rows={4}
-        placeholder={"Describe the crisis in English, Hindi, or Hinglish…\nExample: “Children are stuck near the school, roads are blocked and water levels are rising.”"}
-        className="w-full resize-y rounded-xl border border-slate-700 bg-slate-950/60 p-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+        placeholder="e.g., Children are stuck near the school, roads are blocked and water levels are rising."
+        className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50"
       />
 
-      <div
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-dashed p-3 text-xs transition-colors ${
-          dragging ? "border-emerald-400 bg-emerald-500/10 text-emerald-200" : "border-slate-700 text-slate-400"
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 font-medium text-slate-200 hover:bg-slate-700"
+      <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          More options: photo, voice note, or location
+        </summary>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+          >
+            <ImageIcon className="h-4 w-4" /> Photo / screenshot
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => attachImage(e.target.files?.[0] ?? null)}
+          />
+          {imagePreview && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 py-1 pl-1 pr-2 text-emerald-800">
+              {/* Local blob preview — next/image can't optimize object URLs. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imagePreview} alt="Attached" className="h-8 w-8 rounded object-cover" />
+              <span className="text-xs">image attached</span>
+              <button type="button" onClick={() => attachImage(null)} aria-label="Remove image" className="hover:text-rose-700">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+          {recording ? (
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 text-sm font-semibold text-rose-800"
+            >
+              <Square className="h-4 w-4" /> Stop ({recordSeconds}s)
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={startRecording}
+              disabled={busy}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              <Mic className="h-4 w-4" /> Voice note
+            </button>
+          )}
+          {audioBlob && !recording && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
+              <Radio className="h-3 w-3" /> audio {Math.max(1, Math.round(audioBlob.size / 1024))}KB
+              <button type="button" onClick={() => setAudioBlob(null)} aria-label="Remove audio" className="hover:text-rose-700">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+          {gps ? (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
+              <MapPin className="h-3 w-3" /> GPS {gps.lat.toFixed(4)}, {gps.lng.toFixed(4)}
+              <button type="button" onClick={() => setGps(null)} aria-label="Remove location" className="hover:text-rose-700">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={shareGps}
+              disabled={busy}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              <Navigation className="h-4 w-4" /> Share GPS
+            </button>
+          )}
+        </div>
+        <div
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+          className={`mt-2 rounded-xl border border-dashed p-3 text-xs transition-colors ${
+            dragging ? "border-blue-400 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-500"
+          }`}
         >
-          <ImageIcon className="h-4 w-4" /> Photo / screenshot
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => attachImage(e.target.files?.[0] ?? null)}
-        />
-        <span>…or drag & drop an image/screenshot here</span>
+          Drag & drop a photo/screenshot here to attach it.
+        </div>
+      </details>
 
-        {imagePreview && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-emerald-300">
-            <ImageIcon className="h-3 w-3" /> image attached
-            <button type="button" onClick={() => attachImage(null)} aria-label="Remove image" className="hover:text-rose-300">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        )}
-
-        {recording ? (
-          <button
-            type="button"
-            onClick={stopRecording}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/60 bg-rose-500/20 px-3 py-2 font-semibold text-rose-200"
-          >
-            <Square className="h-4 w-4" /> Stop ({recordSeconds}s)
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={startRecording}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 font-medium text-slate-200 hover:bg-slate-700"
-          >
-            <Mic className="h-4 w-4" /> Voice note
-          </button>
-        )}
-        {audioBlob && !recording && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-emerald-300">
-            <Radio className="h-3 w-3" /> audio {Math.max(1, Math.round(audioBlob.size / 1024))}KB
-            <button type="button" onClick={() => setAudioBlob(null)} aria-label="Remove audio" className="hover:text-rose-300">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        )}
-
-        {gps ? (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-emerald-300">
-            <MapPin className="h-3 w-3" /> GPS {gps.lat.toFixed(4)}, {gps.lng.toFixed(4)}
-            <button type="button" onClick={() => setGps(null)} aria-label="Remove location" className="hover:text-rose-300">
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={shareGps}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 font-medium text-slate-200 hover:bg-slate-700"
-          >
-            <Navigation className="h-4 w-4" /> Share GPS
-          </button>
-        )}
-
+      <div className="mt-4">
         <button
           type="button"
           onClick={submit}
-          disabled={busy}
-          className="ml-auto inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
+          disabled={busy || !hasInput}
+          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
         >
           {busy ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Analyzing…
+              <Loader2 className="h-4 w-4 animate-spin" /> Building your plan…
             </>
           ) : (
             <>
-              <Upload className="h-4 w-4" /> Analyze crisis
+              <Sparkles className="h-4 w-4" /> Get my action plan
             </>
           )}
         </button>
+        {!busy && !hasInput && (
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Add a description or attach a photo/voice note to continue.
+          </p>
+        )}
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-        This tool is a triage aid, not a substitute for emergency services. In immediate danger, call 112 directly.
+      <p className="mt-3 text-xs text-slate-500">
+        Triage aid, not emergency services. In immediate danger, call 112.
       </p>
     </section>
   );

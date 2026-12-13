@@ -7,45 +7,17 @@ import {
   Copy,
   Map,
   Phone,
+  Save,
   Share2,
   Volume2,
 } from "lucide-react";
+import { CATEGORY_LABEL, LANGUAGE_LABEL, URGENCY_LABEL, urgencyBannerClasses } from "@/lib/labels";
 import type { CrisisAnalysis, GeminiTriage } from "@/types/crisis";
 
 interface TriageDashboardProps {
   analysis: CrisisAnalysis;
+  onSave: () => void;
 }
-
-const URGENCY_STYLES: Record<string, string> = {
-  CRITICAL_P1: "animate-pulse border-rose-500 bg-rose-600 text-white",
-  HIGH_P2: "border-amber-400 bg-amber-500 text-slate-950",
-  MODERATE_P3: "border-blue-400 bg-blue-600 text-white",
-};
-
-const URGENCY_LABEL: Record<string, string> = {
-  CRITICAL_P1: "CRITICAL · P1",
-  HIGH_P2: "HIGH · P2",
-  MODERATE_P3: "MODERATE · P3",
-};
-
-const CATEGORY_LABEL: Record<string, string> = {
-  FLOOD: "Flood",
-  ACCIDENT: "Road accident",
-  MEDICAL: "Medical",
-  FIRE: "Fire",
-  ELECTRIC: "Electrical",
-  STRUCTURAL: "Structural collapse",
-  MISSING_PERSON: "Missing person",
-  FOOD_SHORTFAGE: "Food shortage",
-  OTHER: "Other / unclassified",
-};
-
-const LANGUAGE_LABEL: Record<string, string> = {
-  en: "English",
-  hi: "Hindi",
-  hinglish: "Hinglish",
-  unknown: "Unknown",
-};
 
 /** Owns the checklist state; remounts (fresh state) when the analysis plan changes via `key`. */
 function ActionPlanner({ triage }: { triage: GeminiTriage }) {
@@ -74,16 +46,16 @@ function ActionPlanner({ triage }: { triage: GeminiTriage }) {
   const done = triage.actionPlan.filter((a) => checked.has(a.step)).length;
 
   return (
-    <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-slate-200">Action Planner</h3>
-        <span className="text-xs text-slate-400">
+        <h3 className="text-base font-semibold text-slate-900">Action Planner</h3>
+        <span className="text-xs text-slate-500">
           {done}/{triage.actionPlan.length} done
         </span>
         <button
           type="button"
           onClick={speak}
-          className="ml-auto inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
         >
           <Volume2 className="h-4 w-4" /> Read steps aloud
         </button>
@@ -93,14 +65,14 @@ function ActionPlanner({ triage }: { triage: GeminiTriage }) {
           const isDone = checked.has(a.step);
           return (
             <li key={a.step}>
-              <label className="flex cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-slate-800/60">
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-slate-50">
                 <input
                   type="checkbox"
                   checked={isDone}
                   onChange={() => toggleStep(a.step)}
-                  className="mt-0.5 h-4 w-4 accent-emerald-500"
+                  className="mt-1 h-4 w-4 accent-blue-600"
                 />
-                <span className={isDone ? "text-slate-400 line-through" : "text-slate-200"}>
+                <span className={isDone ? "text-slate-500 line-through" : "text-slate-800"}>
                   <span className="font-semibold">{a.step}.</span> {a.text}
                 </span>
               </label>
@@ -108,28 +80,31 @@ function ActionPlanner({ triage }: { triage: GeminiTriage }) {
           );
         })}
       </ol>
-    </div>
+    </section>
   );
 }
 
-export function TriageDashboard({ analysis }: TriageDashboardProps) {
-  const { triage, resources, mapsUrl, safetyDisclaimer, isDemo, model, location } = analysis;
+export function TriageDashboard({ analysis, onSave }: TriageDashboardProps) {
+  const { triage, resources, mapsUrl, safetyDisclaimer, isDemo, location } = analysis;
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Remount the planner with fresh checklist state whenever the plan changes.
   const plannerKey = `${triage.incidentCategory}|${triage.actionPlan.map((a) => a.text).join("|")}`;
 
-  useEffect(() => () => {
-    if (copiedTimer.current) clearTimeout(copiedTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
 
   const buildReport = () => {
     const lines = [
       "LIFEBridge AI — CRISIS DISPATCH REPORT",
       `Generated: ${new Date().toISOString()}`,
       `Category: ${CATEGORY_LABEL[triage.incidentCategory] ?? triage.incidentCategory} | Urgency: ${URGENCY_LABEL[triage.urgencyLevel] ?? triage.urgencyLevel} | Language: ${LANGUAGE_LABEL[triage.detectedLanguage] ?? triage.detectedLanguage}`,
-      isDemo ? "MODE: Demo (no live model)" : `Model: ${model}`,
+      isDemo ? "MODE: Demo (no live model)" : `Model: ${analysis.model}`,
       "",
       "SUMMARY:",
       triage.executiveSummary,
@@ -174,69 +149,67 @@ export function TriageDashboard({ analysis }: TriageDashboardProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
-        <span className="font-semibold">Safety:</span> {safetyDisclaimer}
+      <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm leading-relaxed text-amber-900">
+        <strong className="font-semibold">Safety:</strong> {safetyDisclaimer}
       </div>
 
-      <div className={`rounded-2xl border p-4 ${URGENCY_STYLES[triage.urgencyLevel] ?? URGENCY_STYLES.HIGH_P2}`}>
+      <div className={`rounded-2xl border p-4 ${urgencyBannerClasses(triage.urgencyLevel)}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-black/20 px-2 py-1 text-xs font-bold">
+          <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-bold">
             {URGENCY_LABEL[triage.urgencyLevel] ?? triage.urgencyLevel}
           </span>
-          <span className="rounded-full bg-black/20 px-2 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-semibold">
             {CATEGORY_LABEL[triage.incidentCategory] ?? triage.incidentCategory}
           </span>
-          <span className="rounded-full bg-black/20 px-2 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-semibold">
             {LANGUAGE_LABEL[triage.detectedLanguage] ?? triage.detectedLanguage}
           </span>
-          {isDemo && (
-            <span className="rounded-full bg-white/20 px-2 py-1 text-xs font-semibold">DEMO MODE</span>
-          )}
+          {isDemo && <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">DEMO MODE</span>}
         </div>
-        <p className="mt-2 text-sm font-medium leading-relaxed">{triage.executiveSummary}</p>
+        <p className="mt-2 text-base font-semibold leading-relaxed">{triage.executiveSummary}</p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-2xl border border-emerald-200 bg-white p-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" /> Confirmed / Observed Facts
           </h3>
-          <ul className="space-y-1 text-sm text-slate-200">
-            {triage.observedFacts.length === 0 && <li className="text-slate-400">None reported.</li>}
+          <ul className="space-y-1 text-sm text-slate-700">
+            {triage.observedFacts.length === 0 && <li className="text-slate-500">None reported.</li>}
             {triage.observedFacts.map((f, i) => (
               <li key={i} className="flex gap-2">
-                <span className="text-emerald-400">✓</span>
+                <span className="text-emerald-600">✓</span>
                 <span>
                   {f.text}{" "}
-                  <span className="text-[11px] text-slate-400">({f.source.replace("_", " ")})</span>
+                  <span className="text-xs text-slate-500">({f.source.replace("_", " ")})</span>
                 </span>
               </li>
             ))}
           </ul>
-        </div>
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-300">
+        </section>
+        <section className="rounded-2xl border border-amber-200 bg-white p-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800">
             <AlertTriangle className="h-4 w-4" /> Potential Secondary Risks
           </h3>
-          <ul className="space-y-1 text-sm text-slate-200">
-            {triage.potentialRisks.length === 0 && <li className="text-slate-400">None inferred.</li>}
+          <ul className="space-y-1 text-sm text-slate-700">
+            {triage.potentialRisks.length === 0 && <li className="text-slate-500">None inferred.</li>}
             {triage.potentialRisks.map((r, i) => (
               <li key={i} className="flex gap-2">
-                <span className="text-amber-400">!</span>
+                <span className="text-amber-600">!</span>
                 <span>
                   <strong>{r.hazard}</strong> — {r.detail}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       </div>
 
       <ActionPlanner key={plannerKey} triage={triage} />
 
-      <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
-        <h3 className="mb-2 text-sm font-semibold text-slate-200">Still needed for responders</h3>
-        <ul className="space-y-1 text-sm text-slate-300">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h3 className="mb-2 text-sm font-semibold text-slate-900">Still needed for responders</h3>
+        <ul className="space-y-1 text-sm text-slate-700">
           {triage.missingIntel.length === 0 && <li>Nothing critical missing.</li>}
           {triage.missingIntel.map((m, i) => (
             <li key={i}>
@@ -244,10 +217,10 @@ export function TriageDashboard({ analysis }: TriageDashboardProps) {
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
-      <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+      <section className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-900">
           <Phone className="h-4 w-4" /> Verified helplines (hardcoded directory)
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -255,7 +228,7 @@ export function TriageDashboard({ analysis }: TriageDashboardProps) {
             <a
               key={r.number}
               href={`tel:${r.number}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               <Phone className="h-4 w-4" />
               {r.number}
@@ -263,46 +236,61 @@ export function TriageDashboard({ analysis }: TriageDashboardProps) {
             </a>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-medium text-emerald-900 hover:bg-emerald-100"
           >
             <Map className="h-4 w-4" /> Find nearest hospitals / relief shelters on maps
           </a>
           {location && (
-            <span className="inline-flex items-center gap-1 self-center text-xs text-slate-400">
+            <span className="text-xs text-slate-600">
               using GPS {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
             </span>
           )}
         </div>
-      </div>
+      </section>
 
-      <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
-          <Share2 className="h-4 w-4" /> Shareable dispatch report
-        </h3>
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-950/70 p-3 text-xs leading-relaxed text-slate-300">
-          {buildReport()}
-        </pre>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={copy}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-600"
-          >
-            <Copy className="h-4 w-4" /> {copied ? "Copied!" : "Copy for WhatsApp / Authorities"}
-          </button>
-          <button
-            type="button"
-            onClick={shareWhatsApp}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
-          >
-            <Share2 className="h-4 w-4" /> Share via WhatsApp
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            onSave();
+            setSaved(true);
+          }}
+          disabled={saved}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+        >
+          <Save className="h-4 w-4" /> {saved ? "Saved to History" : "Save report"}
+        </button>
+        <details>
+          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100">
+            <Share2 className="h-4 w-4" /> Report and share
+          </summary>
+          <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+              {buildReport()}
+            </pre>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={copy}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-800 px-3 text-sm font-medium text-white hover:bg-slate-700"
+              >
+                <Copy className="h-4 w-4" /> {copied ? "Copied!" : "Copy for WhatsApp / Authorities"}
+              </button>
+              <button
+                type="button"
+                onClick={shareWhatsApp}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                <Share2 className="h-4 w-4" /> Share via WhatsApp
+              </button>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   );

@@ -24,17 +24,21 @@ function makeAnalysis(): CrisisAnalysis {
 }
 
 describe("LIFEBridge UI — construction smoke", () => {
-  it("renders the command-center page (header, input panel, empty state)", () => {
+  it("renders the new onboarding shell: nav, empty state, example, primary CTA", () => {
     const html = renderToString(<Home />);
     expect(html).toContain("LIFEBridge");
-    expect(html).toContain("Analyze crisis");
-    expect(html).toContain("Call 112 first in immediate danger");
-    expect(html).toContain("No analysis yet");
-    expect(html).toContain("Flooded School"); // demo pills render
+    expect(html).toContain("New Report");
+    expect(html).toContain("History");
+    expect(html).toContain("Settings");
+    expect(html).toContain("Describe the situation");
+    expect(html).toContain("Get my action plan");
+    expect(html).toContain("Flooded School"); // example chip
+    expect(html).toContain("Call 112");
+    expect(html).toContain("No account or API key needed");
   });
 
   it("renders the real triage dashboard: disclaimer, evidence, checklist, resources, share", () => {
-    const html = renderToString(<TriageDashboard analysis={makeAnalysis()} />);
+    const html = renderToString(<TriageDashboard analysis={makeAnalysis()} onSave={() => {}} />);
     expect(html).toContain("AI Triage Estimate"); // amber safety disclaimer
     expect(html).toContain("Confirmed / Observed Facts");
     expect(html).toContain("Potential Secondary Risks");
@@ -42,10 +46,11 @@ describe("LIFEBridge UI — construction smoke", () => {
     expect(html).toContain("Still needed for responders");
     expect(html).toContain("Verified helplines");
     expect(html).toContain("112"); // hardcoded directory number surfaced
-    expect(html).toContain("Read steps aloud");
-    expect(html).toContain("Share via WhatsApp");
-    expect(html).toContain("Copy for WhatsApp / Authorities");
-    // The report card includes the hardcoded resources, never model-generated ones.
     expect(html).toContain("NDRF");
+    expect(html).toContain("Read steps aloud");
+    expect(html).toContain("Save report");
+    expect(html).toContain("Report and share");
+    expect(html).toContain("Copy for WhatsApp / Authorities");
+    expect(html).toContain("Share via WhatsApp");
   });
 });
