@@ -60,7 +60,7 @@ extras that exercise the same safe pipeline.
 | **Code Quality** | `src/lib/logic.ts` → pure, DOM-free helpers (`sanitizeText`, `sanitizeTriage`, `offlineTriage`, `buildReport`, `callGeminiRest`); `src/lib/emergencyDirectory.ts` → single source of truth for numbers/routing/maps; `src/lib/modelChain.ts` → ordered fallback logic; `tsconfig.json` → strict mode; ESLint/TypeScript in `npm run lint` / `npm run build`. |
 | **Security** | `next.config.ts` → CSP, `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy`, `Permissions-Policy`; `middleware.ts` → per-request nonce and `strict-dynamic` for Next’s inline bootstrap; `src/lib/logic.ts` → `sanitizeText` (strips script/style/HTML, control chars, length caps) and `sanitizeTriage` (enum allowlists, clamp, drops unknown resource keys); `src/app/api/analyze/route.ts` → `POST` (upload MIME/5 MB validation, key header, no key logging, 400/413/415/502 responses); `src/lib/apiKey.ts` → sessionStorage-only key, never localStorage/cookie/server, masked UI; React escaping for all rendered model text; no `eval`/`new Function`; no hardcoded secrets. |
 | **Efficiency** | `src/lib/modelChain.ts` → `buildModelAttempts` / `isModelUnavailable` (avoid retrying auth/network errors); `src/app/api/analyze/route.ts` → `POST` ordered attempts and early no-key offline response; `src/lib/logic.ts` → `LIMITS` (4,000-char text, 1,200-char summary, 300-char risk/step, max 10 risks / 12 steps, 5 MB files) and the route’s 8,000-char / 5 MB request caps; `public/sw.js` → cache-first static with background revalidation, network-only API/Gemini, old-cache cleanup; `public/manifest.json` → small inline SVG plus generated PNG icons. |
-| **Testing** | `tests.js` → zero-dependency static/contract audit (CSP, sw precache existence, directory numbers, presets, route contract, layout/a11y markers, manifest); `src/lib/logic.test.ts`, `src/lib/emergencyDirectory.test.ts`, `src/lib/modelChain.test.ts`, `src/lib/demoPresets.test.ts`, `src/lib/contacts.test.ts`, `src/lib/guides.test.ts`, `src/lib/profile.test.ts`, `src/lib/storagePrefs.test.ts` → Vitest unit/contract tests; `src/app/page.test.tsx` → UI construction smoke tests; `src/app/api/analyze/route.test.ts` → route contract (400/413/415/502 + zero-key offline 200 + mocked Gemini 200); `vitest.config.ts` → test runner. |
+| **Testing** | `tests.js` → zero-dependency static/contract audit (CSP, sw precache existence, directory numbers, presets, route contract, layout/a11y markers, manifest); `src/lib/logic.test.ts`, `src/lib/emergencyDirectory.test.ts`, `src/lib/modelChain.test.ts`, `src/lib/demoPresets.test.ts`, `src/lib/contacts.test.ts`, `src/lib/guides.test.ts`, `src/lib/profile.test.ts`, `src/lib/storagePrefs.test.ts`, `src/components/*.test.tsx` (12 RTL/jsdom suites) → Vitest unit/contract/component tests; `src/app/page.test.tsx` → UI construction smoke tests; `src/app/api/analyze/route.test.ts` → route contract (400/413/415/502 + zero-key offline 200 + mocked Gemini 200); `vitest.config.ts` → test runner. |
 | **Accessibility** | `src/app/layout.tsx` → skip-to-content link, `<main id="main-content">`, header/nav/section landmarks, page-level polite status region (plus the transient toast status), metadata/icons/theme color; `src/app/globals.css` → 48 px targets, 3 px `:focus-visible` outline, AA text/badge contrast, `prefers-reduced-motion`, `prefers-contrast: more`, and the manual high-contrast/reduce-motion hooks; `src/lib/a11y.ts` → persisted accessibility preferences consumed by `AppShell`/`SettingsView`. |
 
 ---
@@ -76,7 +76,7 @@ Honest scores against the six-axis rubric — what is verified by command/output
 | Code Quality | Strong (improved) | `tsc --noEmit` 0, `eslint` 0, `next build` 0; no `any`; single directory source; pure DOM-free logic; dead placeholder assets removed; `FOOD_SHORTFAGE`→`FOOD_SHORTFALL` typo corrected consistently (12 sites, schema derives from `CATEGORIES`) | External scorer’s specific Code-Quality findings (not provided); complexity/cognitive metrics not measured |
 | Security | Strong | CSP nonce + base policy, security headers, `sanitizeText`/`sanitizeTriage` allowlists, sessionStorage-only key, no secrets in `git ls-files`, MIME/5 MB validation, no `eval`, no `dangerouslySetInnerHTML`, external links use rel=noreferrer (noopener implied), full `npm audit` → 0 (all levels) | Pen test / manual dependency review not performed |
 | Efficiency | Strong | Ordered attempts with no-retry on auth/network errors; early no-key offline; SW cache-first static + network-only API; build passes; `partialPrefetching` | Lighthouse / runtime profiling / long-run memory not measured (no browser) |
-| Testing | Strong | npm test → 10 files / 60 tests passing (incl. route contract 400/413/415/502 + zero-key offline 200 + mocked Gemini 200, and new storage/preference tests for apiKey/localStore/history/a11y/labels); node tests.js → 24/24; coverage (temporary provider, not a committed dep) → ~59.0% statements / ~61.4% lines overall, pure logic 96–100% (logic.ts, modelChain), emergencyDirectory ~91% | Mutation testing not run; UI component coverage lower (would need more component tests; not inflated) |
+| Testing | Strong | npm test → 23 files / 85 tests passing (10 lib/route files + 12 RTL/jsdom component suites covering all 13 UI components, incl. route contract 400/413/415/502 + zero-key offline 200 + mocked Gemini 200); node tests.js → 24/24; coverage (`@vitest/coverage-v8`, thresholds lines 60 / stmts 60 / funcs 50 / branches 45) → ~78% lines / ~75% stmts / ~66% branch / ~64% funcs overall, pure logic 96–100% (logic.ts, modelChain), emergencyDirectory ~91% | Mutation testing not run; external scorer not run; UI covered by behavior tests, not snapshot-inflated |
 | Accessibility | Strong (verified: axe 0 violations) | Semantic landmarks, single <main>, skip link, aria-pressed, 48 px targets, focus ring, AA contrast, reduced/high-contrast, persisted prefs; tests.js asserts layout/a11y markers and CSS floors; axe-core → 0 violations on both the initial page (42 passes) and the rendered demo dashboard (0 incomplete / 44 passes; fixed 2: DEMO/LIVE badge contrast bg-white/70→bg-black/10; section headings h3→h2); the initial page has 1 axe incomplete (textarea #crisis-text contrast auto-unresolved via occlusion, not a violation) | Full keyboard/screen-reader pass in a real browser not run (automated axe scans clean of violations) |
 
 ---
@@ -266,7 +266,7 @@ npm audit --audit-level=high   # dependency risk (high+)
 
 `node tests.js` is dependency-free (`fs`/`path` only) and checks the shipped files
 directly; `npm test` runs the behavioural Vitest suite. Current counts (verified):
-`node tests.js` → **24 passed / 0 failed**; `npm test` → **10 files / 60 tests passing**;
+`node tests.js` → **24 passed / 0 failed**; `npm test` → **23 files / 85 tests passing**;
 `npx tsc --noEmit` → 0; `npm run lint` → 0; `npm run build` → success;
 `npm audit --audit-level=high` → 0 vulnerabilities.
 
@@ -358,7 +358,7 @@ The app is a manifest-backed, service-worker-backed PWA.
 | `src/lib/history.ts` | Saved-report history. |
 | `src/types/crisis.ts` | Shared domain types (no contact-number fields in the triage surface). |
 | `tests.js` | Zero-dependency static/contract audit. |
-| `src/lib/*.test.ts`, `src/app/**/*.test.tsx` | Vitest unit/contract/UI tests (10 files / 60 tests). |
+| `src/lib/*.test.ts`, `src/app/**/*.test.tsx` | Vitest unit/contract/UI tests (23 files / 85 tests). |
 | `scripts/gen-icons.mjs` | Dependency-free PNG icon generator. |
 | `public/manifest.json` | Web app manifest (standalone, scope/start_url, icons incl. inline SVG + PNGs). |
 | `public/sw.js` | Versioned offline cache, precache, navigation fallback, network-only API/Gemini. |
@@ -391,7 +391,9 @@ All commands run in `npm` from the project root; exact current results:
 - `npm run lint` (ESLint) → **0 errors**.
 - `npm run build` (`next build`) → **success**; `/`, `/_not-found`, `/api/analyze` render
   dynamically (no prerender errors); middleware proxy present.
-- `npm test` (Vitest) → **10 files / 60 tests passing** (logic, directory, model chain, presets, contacts, guides, profile, storage/preference, UI construction, and route contract covering
+- `npm test` (Vitest) → **23 files / 85 tests passing** (logic, directory, model chain,
+  presets, contacts, guides, profile, storage/preference, **13 UI component suites via
+  Testing Library + jsdom**, UI construction, and route contract covering
   400/413/415/502 + zero-key offline 200 + mocked Gemini 200).
 - `node tests.js` → **24 passed / 0 failed** (CSP directives, sw precache paths that exist
   on disk, six directory numbers, demo preset texts, route contract, no hardcoded keys,
@@ -401,9 +403,10 @@ All commands run in `npm` from the project root; exact current results:
 - `npm audit --audit-level=high` → **0 vulnerabilities**.
 - axe-core (real browser, rendered demo dashboard) → **0 violations / 0 incomplete / 44 passes**
   (fixed 2: DEMO/LIVE badge contrast; section heading order h3→h2).
-- Coverage (temporary `@vitest/coverage-v8`, `--no-save`, not a committed dependency) →
-  **~59.0% statements / ~61.4% lines** overall; pure logic 96–100% (`logic.ts`, `modelChain`),
-  `emergencyDirectory` ~91%; UI components lower.
+- Coverage (`@vitest/coverage-v8` dev dependency, `npm run test:coverage`, thresholds
+  lines 60 / stmts 60 / funcs 50 / branches 45) → **~78% lines / ~75% stmts / ~66% branch /
+  ~64% funcs** overall; pure logic 96–100% (`logic.ts`, `modelChain`),
+  `emergencyDirectory` ~91%.
 - Security sweeps → full `npm audit` **0** (all levels); no `dangerouslySetInnerHTML`; external
   links use rel=noreferrer (noopener implied); no secrets in `git ls-files`.
 - axe-core on the **initial** page → **0 violations** (42 passes; 1 incomplete on the
