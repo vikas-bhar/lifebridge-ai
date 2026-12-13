@@ -3,6 +3,7 @@
 import { Clock, LifeBuoy, Phone, Plus, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Accessibility } from "@/lib/a11y";
 
 export type View = "new" | "history" | "settings";
 
@@ -16,12 +17,17 @@ interface AppShellProps {
   view: View;
   onChange: (view: View) => void;
   historyCount: number;
+  a11y: Accessibility;
   children: ReactNode;
 }
 
-export function AppShell({ view, onChange, historyCount, children }: AppShellProps) {
+export function AppShell({ view, onChange, historyCount, a11y, children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div
+      className="min-h-screen bg-slate-50 text-slate-900"
+      data-contrast={a11y.highContrast ? "high" : "normal"}
+      data-motion={a11y.reduceMotion ? "reduce" : "normal"}
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"

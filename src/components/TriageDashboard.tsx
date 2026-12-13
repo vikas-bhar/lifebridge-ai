@@ -12,11 +12,15 @@ import {
   Volume2,
 } from "lucide-react";
 import { CATEGORY_LABEL, LANGUAGE_LABEL, URGENCY_LABEL, urgencyBannerClasses } from "@/lib/labels";
+import { respondersLines, type MedicalProfile } from "@/lib/profile";
+import { OfflineGuide } from "@/components/OfflineGuide";
 import type { CrisisAnalysis, GeminiTriage } from "@/types/crisis";
 
 interface TriageDashboardProps {
   analysis: CrisisAnalysis;
   onSave: () => void;
+  profile: MedicalProfile;
+  onOpenSos: () => void;
 }
 
 /** Owns the checklist state; remounts (fresh state) when the analysis plan changes via `key`. */
@@ -84,11 +88,12 @@ function ActionPlanner({ triage }: { triage: GeminiTriage }) {
   );
 }
 
-export function TriageDashboard({ analysis, onSave }: TriageDashboardProps) {
+export function TriageDashboard({ analysis, onSave, profile, onOpenSos }: TriageDashboardProps) {
   const { triage, resources, mapsUrl, safetyDisclaimer, isDemo, location } = analysis;
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const responderLines = respondersLines(profile);
 
   const plannerKey = `${triage.incidentCategory}|${triage.actionPlan.map((a) => a.text).join("|")}`;
 
@@ -168,6 +173,17 @@ export function TriageDashboard({ analysis, onSave }: TriageDashboardProps) {
         </div>
         <p className="mt-2 text-base font-semibold leading-relaxed">{triage.executiveSummary}</p>
       </div>
+
+      {responderLines.length > 0 && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <h2 className="text-sm font-semibold text-amber-900">For responders</h2>
+          <ul className="mt-1 space-y-0.5 text-sm text-amber-900">
+            {responderLines.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-2xl border border-emerald-200 bg-white p-4">
@@ -253,7 +269,16 @@ export function TriageDashboard({ analysis, onSave }: TriageDashboardProps) {
         </div>
       </section>
 
+      <OfflineGuide category={triage.incidentCategory} />
+
       <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenSos}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-rose-600 px-3 text-sm font-semibold text-white hover:bg-rose-700"
+        >
+          <Phone className="h-4 w-4" /> SOS
+        </button>
         <button
           type="button"
           onClick={() => {

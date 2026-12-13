@@ -19,12 +19,20 @@ const fixtureTriage: GeminiTriage = {
   executiveSummary: "Flood spreading near the school; children may be stranded.",
 };
 
+const fixtureProfile = {
+  bloodType: "O+",
+  allergies: "",
+  conditions: "",
+  medications: "",
+  notes: "",
+};
+
 function makeAnalysis(): CrisisAnalysis {
   return mergeTriageWithDirectory(fixtureTriage, { lat: 28.6139, lng: 77.209 });
 }
 
 describe("LIFEBridge UI — construction smoke", () => {
-  it("renders the new onboarding shell: nav, empty state, example, primary CTA", () => {
+  it("renders the new onboarding shell: nav, empty state, example, primary CTA, SOS", () => {
     const html = renderToString(<Home />);
     expect(html).toContain("LIFEBridge");
     expect(html).toContain("New Report");
@@ -35,10 +43,18 @@ describe("LIFEBridge UI — construction smoke", () => {
     expect(html).toContain("Flooded School"); // example chip
     expect(html).toContain("Call 112");
     expect(html).toContain("No account or API key needed");
+    expect(html).toContain("SOS"); // floating emergency button
   });
 
-  it("renders the real triage dashboard: disclaimer, evidence, checklist, resources, share", () => {
-    const html = renderToString(<TriageDashboard analysis={makeAnalysis()} onSave={() => {}} />);
+  it("renders the real triage dashboard: disclaimer, evidence, checklist, resources, offline guide, responders, SOS", () => {
+    const html = renderToString(
+      <TriageDashboard
+        analysis={makeAnalysis()}
+        onSave={() => {}}
+        profile={fixtureProfile}
+        onOpenSos={() => {}}
+      />,
+    );
     expect(html).toContain("AI Triage Estimate"); // amber safety disclaimer
     expect(html).toContain("Confirmed / Observed Facts");
     expect(html).toContain("Potential Secondary Risks");
@@ -52,5 +68,10 @@ describe("LIFEBridge UI — construction smoke", () => {
     expect(html).toContain("Report and share");
     expect(html).toContain("Copy for WhatsApp / Authorities");
     expect(html).toContain("Share via WhatsApp");
+    // Emergency-app additions
+    expect(html).toContain("Offline quick guide");
+    expect(html).toContain("For responders");
+    expect(html).toContain("Blood type: O+");
+    expect(html).toContain("SOS");
   });
 });
