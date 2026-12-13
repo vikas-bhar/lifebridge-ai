@@ -17,7 +17,7 @@ export type IncidentCategory =
   | "ELECTRIC"
   | "STRUCTURAL"
   | "MISSING_PERSON"
-  | "FOOD_SHORTFAGE"
+  | "FOOD_SHORTFALL"
   | "OTHER";
 
 /** Verified helpline categories (keys, never numbers). Mapped in emergencyDirectory.ts. */

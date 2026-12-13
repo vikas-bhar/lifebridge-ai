@@ -47,7 +47,7 @@ const RESOURCE_CATEGORIES_FOR_CATEGORY: Record<IncidentCategory, ResourceCategor
   ELECTRIC: ["general"],
   STRUCTURAL: ["general", "disaster"],
   MISSING_PERSON: ["general", "childline"],
-  FOOD_SHORTFAGE: ["general", "disaster"],
+  FOOD_SHORTFALL: ["general", "disaster"],
   OTHER: ["general"],
 };
 

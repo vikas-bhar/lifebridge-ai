@@ -12,7 +12,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   ELECTRIC: "Electrical",
   STRUCTURAL: "Structural collapse",
   MISSING_PERSON: "Missing person",
-  FOOD_SHORTFAGE: "Food shortage",
+  FOOD_SHORTFALL: "Food shortage",
   OTHER: "Other / unclassified",
 };
 

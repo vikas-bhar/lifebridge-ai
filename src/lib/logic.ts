@@ -54,7 +54,7 @@ export const CATEGORIES: readonly IncidentCategory[] = [
   "ELECTRIC",
   "STRUCTURAL",
   "MISSING_PERSON",
-  "FOOD_SHORTFAGE",
+  "FOOD_SHORTFALL",
   "OTHER",
 ];
 
@@ -308,7 +308,7 @@ const CATEGORY_KEYWORDS: Record<IncidentCategory, { en: RegExp; hi: RegExp }> = 
     en: /\b(missing|lost|disappear|missing child|missing person)\b/i,
     hi: /गुम|खो गया|लुप्त/,
   },
-  FOOD_SHORTFAGE: {
+  FOOD_SHORTFALL: {
     en: /\b(food|ration|khana|hunger|starve|shortage of food)\b/i,
     hi: /खाना|भोजन|राशन|भूख/,
   },
@@ -323,7 +323,7 @@ const CATEGORY_RISKS: Record<IncidentCategory, string[]> = {
   ELECTRIC: ["Live wires can cause electrocution.", "Power may be off across the area."],
   STRUCTURAL: ["Partial collapse may endanger those nearby.", "Aftershocks or further instability possible."],
   MISSING_PERSON: ["The person may be in a dangerous location.", "Time-sensitive: early search improves outcomes."],
-  FOOD_SHORTFAGE: ["Vulnerable people may go without food or medicine.", "Conditions may worsen without resupply."],
+  FOOD_SHORTFALL: ["Vulnerable people may go without food or medicine.", "Conditions may worsen without resupply."],
   OTHER: ["Situation may escalate without assessment.", "Unknown hazards may be present."],
 };
 
@@ -370,7 +370,7 @@ const CATEGORY_STEPS: Record<IncidentCategory, string[]> = {
     "Organize a safe search and avoid dangerous areas.",
     "Keep communication open and stay reachable.",
   ],
-  FOOD_SHORTFAGE: [
+  FOOD_SHORTFALL: [
     "Contact 112 or 1078 (disaster) for assistance/relief.",
     "Prioritize vulnerable people (children, elderly, sick).",
     "Use safe, available food/water and avoid unsafe supplies.",
@@ -392,7 +392,7 @@ const CATEGORY_LABEL: Record<IncidentCategory, string> = {
   ELECTRIC: "Electrical",
   STRUCTURAL: "Structural collapse",
   MISSING_PERSON: "Missing person",
-  FOOD_SHORTFAGE: "Food shortage",
+  FOOD_SHORTFALL: "Food shortage",
   OTHER: "Other / unclassified",
 };
 
@@ -404,7 +404,7 @@ const URGENCY_FOR_CATEGORY: Record<IncidentCategory, UrgencyLevel> = {
   ELECTRIC: "CRITICAL",
   STRUCTURAL: "CRITICAL",
   MISSING_PERSON: "CRITICAL",
-  FOOD_SHORTFAGE: "HIGH",
+  FOOD_SHORTFALL: "HIGH",
   OTHER: "HIGH",
 };
 
@@ -416,7 +416,7 @@ const RESOURCE_CATEGORIES_FOR_CATEGORY: Record<IncidentCategory, ResourceCategor
   ELECTRIC: ["general"],
   STRUCTURAL: ["general", "disaster"],
   MISSING_PERSON: ["general", "childline"],
-  FOOD_SHORTFAGE: ["general", "disaster"],
+  FOOD_SHORTFALL: ["general", "disaster"],
   OTHER: ["general"],
 };
 

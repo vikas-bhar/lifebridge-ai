@@ -90,7 +90,7 @@ export const GUIDES: Record<IncidentCategory, Guide> = {
     ],
     note: "General guidance. For a child or vulnerable person, call immediately.",
   },
-  FOOD_SHORTFAGE: {
+  FOOD_SHORTFALL: {
     title: "Food / supply shortage",
     steps: [
       "Contact local authorities or your state control room (112) and ask about relief distribution.",

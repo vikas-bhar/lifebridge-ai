@@ -20,7 +20,7 @@ const ALL_CATEGORIES = [
   "ELECTRIC",
   "STRUCTURAL",
   "MISSING_PERSON",
-  "FOOD_SHORTFAGE",
+  "FOOD_SHORTFALL",
   "OTHER",
 ] as const;
 

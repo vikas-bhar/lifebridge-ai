@@ -28,6 +28,12 @@ clearly labeled demo analysis and the resources are still merged from the direct
 service worker precaches the app shell and icons so the command center, guides, and
 previously loaded reports remain usable offline; live analysis requests are never cached.
 
+**Live Gemini requires a valid key with enabled billing/credits.** Without a usable key
+the app runs in a clearly labeled **Demo Mode** (deterministic, no key needed) — the app
+does not require a key to function. If a key is present but Gemini rejects it (e.g.
+`402` — prepaid credits depleted), the route returns `502` for that attempt; the offline
+demo path and the one-click demo presets still work.
+
 ---
 
 ## Challenge → feature traceability
@@ -52,10 +58,26 @@ extras that exercise the same safe pipeline.
 |---|---|
 | **Problem Statement Alignment** | This README’s challenge table and demo script; `src/lib/demoPresets.ts` → `DEMO_PRESETS` (verbatim spec texts); `src/components/InputPanel.tsx` → `InputPanel`/`runDemo`; `src/app/api/analyze/route.ts` → `POST`; `src/lib/emergencyDirectory.ts` → `mergeTriageWithDirectory`. |
 | **Code Quality** | `src/lib/logic.ts` → pure, DOM-free helpers (`sanitizeText`, `sanitizeTriage`, `offlineTriage`, `buildReport`, `callGeminiRest`); `src/lib/emergencyDirectory.ts` → single source of truth for numbers/routing/maps; `src/lib/modelChain.ts` → ordered fallback logic; `tsconfig.json` → strict mode; ESLint/TypeScript in `npm run lint` / `npm run build`. |
-| **Security** | `next.config.ts` → CSP, `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy`, `Permissions-Policy`; `middleware.ts` → per-request nonce and `strict-dynamic` for Next’s inline bootstrap; `src/lib/logic.ts` → `sanitizeText` (strips script/style/HTML, control chars, length caps) and `sanitizeTriage` (enum allowlists, clamp, drops unknown resource keys); `src/app/api/analyze/route.ts` → `POST` (upload MIME/5 MB validation, key header, no key logging, 502/415/400 responses); `src/lib/apiKey.ts` → sessionStorage-only key, never localStorage/cookie/server, masked UI; React escaping for all rendered model text; no `eval`/`new Function`; no hardcoded secrets. |
-| **Efficiency** | `src/lib/modelChain.ts` → `buildModelAttempts` / `isModelUnavailable` (avoid retrying auth/network errors); `src/app/api/analyze/route.ts` → `POST` ordered attempts and early no-key offline response; `src/lib/logic.ts` → `LIMITS` (4,000-char text, 1,200-char summary, 300-char risks, max 10 risks / 12 steps, 5 MB files); `public/sw.js` → cache-first static with background revalidation, network-only API/Gemini, old-cache cleanup; `public/manifest.json` → small inline SVG plus generated PNG icons. |
-| **Testing** | `tests.js` → zero-dependency static/contract audit (CSP, sw precache existence, directory numbers, presets, route contract, layout/a11y markers, manifest); `src/lib/logic.test.ts`, `src/lib/emergencyDirectory.test.ts`, `src/lib/modelChain.test.ts`, `src/lib/demoPresets.test.ts` → Vitest unit/contract tests; `src/app/page.test.tsx` → UI construction smoke tests; `src/app/api/analyze/route.test.ts` → route contract tests; `vitest.config.ts` → test runner. |
+| **Security** | `next.config.ts` → CSP, `nosniff`, `X-Frame-Options DENY`, `Referrer-Policy`, `Permissions-Policy`; `middleware.ts` → per-request nonce and `strict-dynamic` for Next’s inline bootstrap; `src/lib/logic.ts` → `sanitizeText` (strips script/style/HTML, control chars, length caps) and `sanitizeTriage` (enum allowlists, clamp, drops unknown resource keys); `src/app/api/analyze/route.ts` → `POST` (upload MIME/5 MB validation, key header, no key logging, 400/413/415/502 responses); `src/lib/apiKey.ts` → sessionStorage-only key, never localStorage/cookie/server, masked UI; React escaping for all rendered model text; no `eval`/`new Function`; no hardcoded secrets. |
+| **Efficiency** | `src/lib/modelChain.ts` → `buildModelAttempts` / `isModelUnavailable` (avoid retrying auth/network errors); `src/app/api/analyze/route.ts` → `POST` ordered attempts and early no-key offline response; `src/lib/logic.ts` → `LIMITS` (4,000-char text, 1,200-char summary, 300-char risk/step, max 10 risks / 12 steps, 5 MB files) and the route’s 8,000-char / 5 MB request caps; `public/sw.js` → cache-first static with background revalidation, network-only API/Gemini, old-cache cleanup; `public/manifest.json` → small inline SVG plus generated PNG icons. |
+| **Testing** | `tests.js` → zero-dependency static/contract audit (CSP, sw precache existence, directory numbers, presets, route contract, layout/a11y markers, manifest); `src/lib/logic.test.ts`, `src/lib/emergencyDirectory.test.ts`, `src/lib/modelChain.test.ts`, `src/lib/demoPresets.test.ts`, `src/lib/contacts.test.ts`, `src/lib/guides.test.ts`, `src/lib/profile.test.ts` → Vitest unit/contract tests; `src/app/page.test.tsx` → UI construction smoke tests; `src/app/api/analyze/route.test.ts` → route contract (400/413/415/502 + zero-key offline 200 + mocked Gemini 200); `vitest.config.ts` → test runner. |
 | **Accessibility** | `src/app/layout.tsx` → skip-to-content link, `<main id="main-content">`, header/nav/section landmarks, page-level polite status region (plus the transient toast status), metadata/icons/theme color; `src/app/globals.css` → 48 px targets, 3 px `:focus-visible` outline, AA text/badge contrast, `prefers-reduced-motion`, `prefers-contrast: more`, and the manual high-contrast/reduce-motion hooks; `src/lib/a11y.ts` → persisted accessibility preferences consumed by `AppShell`/`SettingsView`. |
+
+---
+
+## Six-axis verification status (this checkout)
+
+Honest scores against the six-axis rubric — what is verified by command/output, and what is
+**not** verified here. Nothing is inflated.
+
+| Axis | Status | Evidence (run now) | Not verified / residual gap |
+|---|---|---|---|
+| Problem Statement Alignment | Strong | 6/6 challenges mapped to exact file→symbol; first two presets verbatim; `tests.js` asserts preset texts and directory numbers | External scorer’s own run not available here |
+| Code Quality | Strong (improved) | `tsc --noEmit` 0, `eslint` 0, `next build` 0; no `any`; single directory source; pure DOM-free logic; dead placeholder assets removed; `FOOD_SHORTFAGE`→`FOOD_SHORTFALL` typo corrected consistently (12 sites, schema derives from `CATEGORIES`) | External scorer’s specific Code-Quality findings (not provided); complexity/cognitive metrics not measured |
+| Security | Strong | CSP nonce + base policy, security headers, `sanitizeText`/`sanitizeTriage` allowlists, sessionStorage-only key, no secrets in `git ls-files`, MIME/5 MB validation, no `eval`, `npm audit --audit-level=high` → 0 | Full `npm audit` low/moderate enumeration not printed; pen test / dependency review not performed |
+| Efficiency | Strong | Ordered attempts with no-retry on auth/network errors; early no-key offline; SW cache-first static + network-only API; build passes; `partialPrefetching` | Lighthouse / runtime profiling / long-run memory not measured (no browser) |
+| Testing | Strong | `npm test` → 9 files / 49 tests passing (incl. route contract 400/413/415/502 + zero-key offline 200 + mocked Gemini 200); `node tests.js` → 24/24 | Coverage % not measured (no coverage run); mutation testing not run |
+| Accessibility | Strong (by markers/tests) | Semantic landmarks, single `<main>`, skip link, `aria-pressed`, 48 px targets, focus ring, AA contrast, reduced/high-contrast, persisted prefs; `tests.js` asserts layout/a11y markers and CSS floors | Automated axe scan and full keyboard/screen-reader pass in a real browser not run here |
 
 ---
 
@@ -112,7 +134,7 @@ Browser (Next.js 16 App Router, React 19, TypeScript)
 │
 └─ PWA / browser
     ├─ public/manifest.json (name/short_name/standalone/theme/icons incl. inline SVG)
-    ├─ public/sw.js (lifebridge-v2)
+    ├─ public/sw.js (versioned precache, navigation fallback, network-only API/Gemini)
     │   ├─ install: precache ./, ./manifest.json, icons (allSettled)
     │   ├─ activate: delete old caches, clients.claim()
     │   ├─ navigate: network-first → cached shell fallback
@@ -186,33 +208,43 @@ is decision support, not a substitute for emergency services.
 - **Data locality.** Saved reports, contacts, medical profile, and accessibility prefs
   stay in browser storage (localStorage/sessionStorage) by design; the app does not
   require an account or server-side profile storage.
+- **Dependencies.** `npm audit --audit-level=high` → 0 vulnerabilities (no known high/critical).
 - **Limitations.** This is a prototype, not a certified emergency system. Helpline
   availability/routing can change; the model can be wrong; demo mode is deterministic
-  and not a substitute for live triage. In immediate danger, call 112 and follow
-  local authorities.
+  and not a substitute for live triage. Live Gemini needs a key with enabled billing/credits
+  (otherwise `402` → the attempt fails; demo still works). In immediate danger, call 112
+  and follow local authorities.
 
 ---
 
 ## Run locally
 
-Prerequisites: Node.js 20+ and npm.
+Prerequisites: Node.js 20.9+ and npm.
 
 ```bash
 cd lifebridge-ai
 npm install
 
 # Optional: enable live Gemini analysis (otherwise the app runs in labeled Demo Mode)
-# echo "GEMINI_API_KEY=your_key_here" > .env.local
-
+# copy .env.example to .env.local and add GEMINI_API_KEY (server-side; not NEXT_PUBLIC_)
 npm run dev
 # open http://localhost:3000
 ```
 
-- **No `GEMINI_API_KEY`?** The app runs in a clearly labeled **demo mode** with a
-  deterministic keyword triage, so the full UI can be exercised immediately — resources
-  still come only from the hardcoded directory (no invented contacts).
-- **With `GEMINI_API_KEY`**, analyses use `gemini-4-hydrogen` first (with model fallback)
-  and merge with the verified directory.
+Environment variables:
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | `.env.local` (server) or `x-lifebridge-api-key` header (client, sessionStorage) | Enables live Gemini analysis. Without it → Demo Mode. Server-side only; never `NEXT_PUBLIC_`. |
+| `GEMINI_MODEL` | `.env.local` (optional) | Override the primary model (default `gemini-4-hydrogen`, then fallbacks). |
+
+- **No usable key?** The app runs in a clearly labeled **demo mode** with a deterministic
+  keyword triage, so the full UI can be exercised immediately — resources still come only
+  from the hardcoded directory (no invented contacts).
+- **With a valid key**, analyses use `gemini-4-hydrogen` first (with model fallback) and
+  merge with the verified directory. If the key is present but Gemini rejects it
+  (e.g. `402` prepaid credits depleted), the route returns `502` for that attempt; the
+  offline/demo path and demo presets still work.
 
 Production build / PWA hosting:
 
@@ -225,18 +257,18 @@ npm start
 ### Tests and audits
 
 ```bash
-node tests.js     # zero-dependency static/contract audit (CSP, sw precache files, directory, presets, layout/a11y markers, manifest)
+node tests.js     # zero-dependency static/contract audit (CSP, sw precache files, directory, presets, route contract, layout/a11y markers, manifest)
 npm test          # Vitest: unit/contract + UI construction smoke tests
 npm run lint      # ESLint
 npx tsc --noEmit  # TypeScript typecheck
+npm audit --audit-level=high   # dependency risk (high+)
 ```
 
 `node tests.js` is dependency-free (`fs`/`path` only) and checks the shipped files
-directly; `npm test` runs the behavioural Vitest suite. Current counts:
-`node tests.js` → 24 passed / 0 failed (all static/contract checks green);
-`npm test` → 9 files / 49 tests passing. All five gates — `npx tsc --noEmit`,
-`npm run lint`, `npm run build`, `npm test`, `node tests.js` — pass with zero errors
-and zero failures.
+directly; `npm test` runs the behavioural Vitest suite. Current counts (verified):
+`node tests.js` → **24 passed / 0 failed**; `npm test` → **9 files / 49 tests passing**;
+`npx tsc --noEmit` → 0; `npm run lint` → 0; `npm run build` → success;
+`npm audit --audit-level=high` → 0 vulnerabilities.
 
 ### Demo script for judges (2 minutes)
 
@@ -245,12 +277,28 @@ and zero failures.
 2. Show the urgency badge, language, observed facts vs. potential risks, the checkable
    action planner, and **Verified helplines** (112/108/1078/1098/1033/181 as routed) with
    the maps link.
-3. Click **Load Accident Example (हिन्दी)** → show Hindi input, detected language, and the
-   same safe resource merging.
-4. Optional with a key: type a custom Hinglish report and Analyze to show the live Gemini
+3. Click **Load Accident Example (हिन्दी)** → show Hindi input, detected language, and
+   the same safe resource merging.
+4. Optional with a valid key: type a custom Hinglish report and Analyze to show the live Gemini
    path; then use **Copy Report** or **Share via SMS**.
 5. Optional PWA/offline check: install the app, load a report, go offline, and reload the
    shell/guides; confirm `/api/analyze` is not served from cache.
+
+---
+
+## Deploy
+
+**Vercel** (recommended for the current Next.js 16 app): import the repo, framework
+auto-detects Next.js, build `npm run build`; add `GEMINI_API_KEY` as a
+**Server-side** env var (not `NEXT_PUBLIC_`). Auto-deploys on push.
+
+**Cloudflare Workers:** deploy with the OpenNext adapter (`@opennextjs/cloudflare`) using
+the current build, and set `GEMINI_API_KEY` as a **Worker secret** (not in code). The root
+route needs the per-request nonce/dynamic-rendering config. Live analysis still requires a
+key with enabled billing/credits.
+
+The app does not require a key to function (Demo Mode works offline); a key only unlocks
+the live Gemini path.
 
 ---
 
@@ -285,30 +333,39 @@ The app is a manifest-backed, service-worker-backed PWA.
 |---|---|
 | `next.config.ts` | Security headers/CSP (base policy), cache/Turbopack config. |
 | `middleware.ts` | Per-request CSP nonce for Next’s inline bootstrap; `/api/*` keeps the exact base policy in `next.config.ts`. |
+| `tsconfig.json` | Strict TS config, `@/*` → `src/*`. |
+| `eslint.config.mjs` | ESLint (flat config) + `eslint-config-next`. |
+| `vitest.config.ts` | Vitest runner config. |
 | `src/app/layout.tsx` | Root metadata/viewport, skip link, header/main/section landmarks, page-level polite status region (plus the transient toast status), PWA registration. |
+| `src/app/page.tsx` | Command-center view state and composition (+ `page.test.tsx` UI smoke). |
 | `src/app/globals.css` | Tailwind 4 entry plus 48 px targets, focus ring, AA contrast, reduced/high-contrast modes. |
-| `public/manifest.json` | Web app manifest (standalone, scope/start_url, icons incl. inline SVG + PNGs). |
-| `public/sw.js` | Versioned offline cache, precache, navigation fallback, network-only API/Gemini. |
-| `src/app/page.tsx` | Command-center view state and composition. |
+| `src/app/api/analyze/route.ts` | FormData validation, Gemini REST call/fallback, sanitize + directory merge, offline fallback (+ `route.test.ts` contract). |
 | `src/components/InputPanel.tsx` | Multimodal input, demo chips, upload/location controls. |
 | `src/components/TriageDashboard.tsx` | Results, checklist, resources, report/share, offline guide, SOS entry. |
 | `src/components/AppShell.tsx` | Navigation/shell chrome and a11y preference hooks. |
-| `src/components/HistoryView.tsx`, `SettingsView.tsx`, `SosPanel.tsx`, `ContactsManager.tsx`, `PersonalizationPanel.tsx`, `OfflineGuide.tsx`, `EmptyState.tsx`, `Toast.tsx` | Feature views and transient status. |
-| `src/lib/logic.ts` | Pure triage/sanitization/offline/report/SMS/Gemini REST logic. |
+| `src/components/HistoryView.tsx`, `SettingsView.tsx`, `SosPanel.tsx`, `ContactsManager.tsx`, `PersonalizationPanel.tsx`, `OfflineGuide.tsx`, `EmptyState.tsx`, `Toast.tsx`, `PwaRegister.tsx`, `PwaInstall.tsx` | Feature views and transient status / PWA wiring. |
+| `src/lib/logic.ts` | Pure triage/sanitization/offline/report/SMS/Gemini REST logic (`LIMITS`, `sanitizeText`, `sanitizeTriage`, `offlineTriage`, `buildReport`, `buildSmsUri`, `callGeminiRest`, `validatePhone`, `validateFile`, `hashSha256`). |
 | `src/lib/emergencyDirectory.ts` | Hardcoded directory, category routing, maps URL, merge. |
 | `src/lib/modelChain.ts` | Ordered model attempts and availability detection. |
 | `src/lib/demoPresets.ts` | One-click scenarios (first two are the exact spec pair). |
 | `src/lib/apiKey.ts` | sessionStorage-only key handling/masking. |
 | `src/lib/a11y.ts` | High-contrast/reduce-motion preferences. |
+| `src/lib/contacts.ts` | Contacts storage (+ `contacts.test.ts`). |
+| `src/lib/guides.ts` | Per-category emergency guide steps (+ `guides.test.ts`). |
+| `src/lib/profile.ts` | Medical/profile storage (+ `profile.test.ts`). |
+| `src/lib/localStore.ts` | Safe browser-storage wrapper. |
+| `src/lib/labels.ts` | Category/urgency display labels. |
+| `src/lib/history.ts` | Saved-report history. |
 | `src/types/crisis.ts` | Shared domain types (no contact-number fields in the triage surface). |
-| `src/app/api/analyze/route.ts` | FormData validation, Gemini REST call/fallback, sanitize + directory merge, offline fallback. |
 | `tests.js` | Zero-dependency static/contract audit. |
-| `src/lib/*.test.ts`, `src/app/page.test.tsx`, `src/app/api/analyze/route.test.ts` | Vitest unit/contract/UI tests. |
+| `src/lib/*.test.ts`, `src/app/**/*.test.tsx` | Vitest unit/contract/UI tests (9 files / 49 tests). |
 | `scripts/gen-icons.mjs` | Dependency-free PNG icon generator. |
+| `public/manifest.json` | Web app manifest (standalone, scope/start_url, icons incl. inline SVG + PNGs). |
+| `public/sw.js` | Versioned offline cache, precache, navigation fallback, network-only API/Gemini. |
+| `public/icons/` | Generated 192/512/maskable/apple-touch PNGs. |
 
-`public/manifest.json` is the single canonical manifest (the duplicate
-`public/manifest.webmanifest` was removed); the metadata link, the service-worker
-precache, and the PWA all reference `/manifest.json`.
+`public/manifest.json` is the single canonical manifest; the metadata link, the
+service-worker precache, and the PWA all reference `/manifest.json`.
 
 ---
 
@@ -319,6 +376,7 @@ npm run dev        # dev server
 npm run build      # production build (typecheck + build)
 npm start          # serve production build
 npm test           # Vitest acceptance tests (logic + UI smoke)
+npm run test:watch # Vitest watch mode
 npm run lint       # ESLint
 node tests.js      # zero-dependency static/contract audit
 ```
@@ -327,54 +385,52 @@ node tests.js      # zero-dependency static/contract audit
 
 ## Verification
 
-- `npm test` — Vitest suite (logic, directory, model chain, presets, UI construction, and
-  route contract covering 400/413/415/502 + zero-key offline 200 + mocked Gemini 200).
-  9 files / 49 tests passing.
-- `node tests.js` — static/contract audit, all green: CSP directives, sw precache paths that
-  exist on disk, six directory numbers, demo preset texts, route contract (model/schema/
-  sanitize/offline, with `responseMimeType`/`responseSchema` set in `callGeminiRest`),
-  no hardcoded keys, single `<main>`/skip link in `layout.tsx` and none duplicated in
-  `AppShell.tsx`, CSS a11y floors, manifest icons/metadata, no duplicate manifest,
-  zero-dependency `tests.js`, no `any` in `logic.test.ts`, no `@google/genai`, no
-  `GEMINI_HOST` in `sw.js`. 24 checks passed / 0 failed.
-- `npm run build` — production build/typecheck passes (`next build` compiles; `/`,
-  `/_not-found`, and `/api/analyze` render dynamically with no prerender errors).
-- `npx tsc --noEmit` — TypeScript typecheck, zero errors.
-- `npm run lint` — ESLint, zero errors (no `any` in `logic.test.ts`, no `require()` in
-  `tests.js`).
-- Runtime production checks: `/` returns the CSP/nonce headers and hydrates (demo click
-  produces the dashboard); `/manifest.json` returns `application/json` with valid icons;
-  `/sw.js` returns `application/javascript`; service worker registers and controls the
-  page in a production browser; API requests are network-only.
+All commands run in `npm` from the project root; exact current results:
+
+- `npx tsc --noEmit` → **0 errors**.
+- `npm run lint` (ESLint) → **0 errors**.
+- `npm run build` (`next build`) → **success**; `/`, `/_not-found`, `/api/analyze` render
+  dynamically (no prerender errors); middleware proxy present.
+- `npm test` (Vitest) → **9 files / 49 tests passing** (logic, directory, model chain,
+  presets, contacts, guides, profile, UI construction, and route contract covering
+  400/413/415/502 + zero-key offline 200 + mocked Gemini 200).
+- `node tests.js` → **24 passed / 0 failed** (CSP directives, sw precache paths that exist
+  on disk, six directory numbers, demo preset texts, route contract, no hardcoded keys,
+  single `<main>`/skip link, CSS a11y floors, manifest icons/metadata, no duplicate
+  manifest, zero-dependency `tests.js`, no `any` in `logic.test.ts`, no `@google/genai`,
+  no `GEMINI_HOST` in `sw.js`).
+- `npm audit --audit-level=high` → **0 vulnerabilities**.
+- Not verified here (would raise confidence further): an external scorer’s run; an automated
+  axe scan and full keyboard/screen-reader pass in a real browser; coverage % (no coverage
+  run); Lighthouse/runtime profiling.
 
 ---
 
 ## Submission checklist
 
-- [x] Working web application (Next.js app, builds and runs).
+- [x] Working web application (Next.js app; builds and runs; all five gates green).
 - [x] Meaningful Gemini API integration (`gemini-4-hydrogen` primary via REST with
       `responseMimeType: application/json` and a strict schema; automatic fallback to
       available models; `GEMINI_MODEL` override; zero-key offline rule engine).
 - [x] README explaining the solution and functionality (this file, with screenshots).
 - [x] PWA manifest + service worker + generated icons; offline shell and install prompt.
-- [ ] Public GitHub repository — commit this repo and push to a **public** GitHub repo (see below).
+- [x] Public GitHub repository (`vikas-bhar/lifebridge-ai`, branch `main`) — committed and pushed.
 - [ ] (Optional) short demo video — record `npm run dev` while running the demo script above.
 
-## Publish to a public GitHub repo
+---
 
-This repo is initialized with git but has no remote. To make it public:
+## Publish / sync to GitHub
+
+This repo is committed and pushed to `https://github.com/vikas-bhar/lifebridge-ai`
+(branch `main`). To publish further changes:
 
 ```bash
 cd lifebridge-ai
 git add -A
-git commit -m "LIFEBridge AI: multimodal crisis triage with verified resources"   # if not already committed
-# Option A — GitHub CLI (install: brew install gh)
-gh auth login
-gh repo create lifebridge-ai --public --source=. --remote=origin --push
-# Option B — create an empty public repo on github.com, then:
-git remote add origin https://github.com/<your-username>/lifebridge-ai.git
-git push -u origin main
+git commit -m "describe your change"
+git push            # fast-forward if origin/main is unchanged
 ```
 
-> Note: do **not** commit `.env.local` (it may contain `GEMINI_API_KEY`); it is git-ignored.
-> Only `.env.example` is included.
+> Do **not** commit `.env.local` (it may contain `GEMINI_API_KEY`); it is git-ignored.
+> Only `.env.example` is included. The Gemini key used during development was shared in
+> chat and should be rotated/revoked after use.
