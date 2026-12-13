@@ -266,7 +266,7 @@ npm audit --audit-level=high   # dependency risk (high+)
 
 `node tests.js` is dependency-free (`fs`/`path` only) and checks the shipped files
 directly; `npm test` runs the behavioural Vitest suite. Current counts (verified):
-`node tests.js` → **24 passed / 0 failed**; `npm test` → **9 files / 49 tests passing**;
+`node tests.js` → **24 passed / 0 failed**; `npm test` → **10 files / 60 tests passing**;
 `npx tsc --noEmit` → 0; `npm run lint` → 0; `npm run build` → success;
 `npm audit --audit-level=high` → 0 vulnerabilities.
 
@@ -358,7 +358,7 @@ The app is a manifest-backed, service-worker-backed PWA.
 | `src/lib/history.ts` | Saved-report history. |
 | `src/types/crisis.ts` | Shared domain types (no contact-number fields in the triage surface). |
 | `tests.js` | Zero-dependency static/contract audit. |
-| `src/lib/*.test.ts`, `src/app/**/*.test.tsx` | Vitest unit/contract/UI tests (9 files / 49 tests). |
+| `src/lib/*.test.ts`, `src/app/**/*.test.tsx` | Vitest unit/contract/UI tests (10 files / 60 tests). |
 | `scripts/gen-icons.mjs` | Dependency-free PNG icon generator. |
 | `public/manifest.json` | Web app manifest (standalone, scope/start_url, icons incl. inline SVG + PNGs). |
 | `public/sw.js` | Versioned offline cache, precache, navigation fallback, network-only API/Gemini. |
