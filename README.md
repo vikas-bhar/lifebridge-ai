@@ -76,8 +76,8 @@ Honest scores against the six-axis rubric — what is verified by command/output
 | Code Quality | Strong (improved) | `tsc --noEmit` 0, `eslint` 0, `next build` 0; no `any`; single directory source; pure DOM-free logic; dead placeholder assets removed; `FOOD_SHORTFAGE`→`FOOD_SHORTFALL` typo corrected consistently (12 sites, schema derives from `CATEGORIES`) | External scorer’s specific Code-Quality findings (not provided); complexity/cognitive metrics not measured |
 | Security | Strong | CSP nonce + base policy, security headers, `sanitizeText`/`sanitizeTriage` allowlists, sessionStorage-only key, no secrets in `git ls-files`, MIME/5 MB validation, no `eval`, `npm audit --audit-level=high` → 0 | Full `npm audit` low/moderate enumeration not printed; pen test / dependency review not performed |
 | Efficiency | Strong | Ordered attempts with no-retry on auth/network errors; early no-key offline; SW cache-first static + network-only API; build passes; `partialPrefetching` | Lighthouse / runtime profiling / long-run memory not measured (no browser) |
-| Testing | Strong | `npm test` → 9 files / 49 tests passing (incl. route contract 400/413/415/502 + zero-key offline 200 + mocked Gemini 200); `node tests.js` → 24/24 | Coverage % not measured (no coverage run); mutation testing not run |
-| Accessibility | Strong (by markers/tests) | Semantic landmarks, single `<main>`, skip link, `aria-pressed`, 48 px targets, focus ring, AA contrast, reduced/high-contrast, persisted prefs; `tests.js` asserts layout/a11y markers and CSS floors | Automated axe scan and full keyboard/screen-reader pass in a real browser not run here |
+| Testing | Strong | npm test → 9 files / 49 tests passing (incl. route contract 400/413/415/502 + zero-key offline 200 + mocked Gemini 200); node tests.js → 24/24; coverage (temporary provider, not a committed dep) → ~47.8% statements / ~50.5% lines overall, pure logic 96–100% (logic.ts, modelChain), emergencyDirectory ~91% | Mutation testing not run; UI component coverage lower (would need more component tests; not inflated) |
+| Accessibility | Strong (verified: axe 0 violations) | Semantic landmarks, single <main>, skip link, aria-pressed, 48 px targets, focus ring, AA contrast, reduced/high-contrast, persisted prefs; tests.js asserts layout/a11y markers and CSS floors; axe-core on the rendered demo dashboard → 0 violations / 0 incomplete / 44 passes (fixed 2: DEMO/LIVE badge contrast bg-white/70→bg-black/10; section headings h3→h2) | Full keyboard/screen-reader pass in a real browser not run (automated axe scan clean) |
 
 ---
 
@@ -400,9 +400,13 @@ All commands run in `npm` from the project root; exact current results:
   manifest, zero-dependency `tests.js`, no `any` in `logic.test.ts`, no `@google/genai`,
   no `GEMINI_HOST` in `sw.js`).
 - `npm audit --audit-level=high` → **0 vulnerabilities**.
-- Not verified here (would raise confidence further): an external scorer’s run; an automated
-  axe scan and full keyboard/screen-reader pass in a real browser; coverage % (no coverage
-  run); Lighthouse/runtime profiling.
+- axe-core (real browser, rendered demo dashboard) → **0 violations / 0 incomplete / 44 passes**
+  (fixed 2: DEMO/LIVE badge contrast; section heading order h3→h2).
+- Coverage (temporary `@vitest/coverage-v8`, `--no-save`, not a committed dependency) →
+  **~47.8% statements / ~50.5% lines** overall; pure logic 96–100% (`logic.ts`, `modelChain`),
+  `emergencyDirectory` ~91%; UI components lower.
+- Not verified here: an external scorer’s run; a full keyboard/screen-reader pass in a real
+  browser; Lighthouse/runtime profiling.
 
 ---
 

@@ -168,8 +168,8 @@ export function TriageDashboard({ analysis, onSave, profile, onOpenSos }: Triage
           <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-semibold">
             {LANGUAGE_LABEL[triage.detected_language] ?? triage.detected_language}
           </span>
-          {isDemo && <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">DEMO MODE</span>}
-          {!isDemo && <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">LIVE MODEL</span>}
+          {isDemo && <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-semibold">DEMO MODE</span>}
+          {!isDemo && <span className="rounded-full bg-black/10 px-2 py-1 text-xs font-semibold">LIVE MODEL</span>}
         </div>
         <p className="mt-2 text-base font-semibold leading-relaxed">{triage.summary}</p>
       </div>
@@ -187,15 +187,15 @@ export function TriageDashboard({ analysis, onSave, profile, onOpenSos }: Triage
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-800">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" /> Summary
-          </h3>
+          </h2>
           <p className="text-sm leading-relaxed text-slate-700">{triage.summary}</p>
         </section>
         <section className="rounded-2xl border border-amber-200 bg-white p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800">
             <AlertTriangle className="h-4 w-4" /> Potential risks
-          </h3>
+          </h2>
           <ul className="space-y-1 text-sm text-slate-700">
             {triage.risks.length === 0 && <li className="text-slate-500">None inferred.</li>}
             {triage.risks.map((r, i) => (
@@ -211,7 +211,7 @@ export function TriageDashboard({ analysis, onSave, profile, onOpenSos }: Triage
       <ActionPlanner key={plannerKey} triage={triage} />
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h3 className="mb-2 text-sm font-semibold text-slate-900">Resource categories</h3>
+        <h2 className="mb-2 text-sm font-semibold text-slate-900">Resource categories</h2>
         <div className="flex flex-wrap gap-2">
           {triage.resource_categories.length === 0 && (
             <span className="text-sm text-slate-500">No categories returned.</span>
@@ -228,9 +228,9 @@ export function TriageDashboard({ analysis, onSave, profile, onOpenSos }: Triage
       </section>
 
       <section className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
-        <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-emerald-900">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-emerald-900">
           <Phone className="h-4 w-4" /> Verified helplines (hardcoded directory)
-        </h3>
+        </h2>
         <p className="text-xs text-emerald-900/80">
           Numbers are merged from the verified directory only — the model never supplies contacts.
         </p>
